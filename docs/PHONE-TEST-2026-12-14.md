@@ -30,15 +30,27 @@ left was the pre-existing `/data/adb/modules/onyxzygisk/disable`. No module
 directory was moved or removed. DFRoot's **Disable KSU Modules** setting
 remains on, so the next root launch will mark them disabled again.
 
-The ordinary KernelSU backend was not run on this phone. Its installed
-Samsung manager has version 32687 / UAPI 5. The pinned driver requires UAPI 7;
-the official current manager has a different APK signer, so installing it over
-the Samsung manager would remove or replace that manager's existing profiles.
-The fork shows this incompatibility and disables root launch for that choice.
-The official v3.3.2 manager APK (32767) was inspected and has UAPI 7, but was
-not installed on this phone. BakaSU, KowSU and SukiSU Nova were not tested.
+For the later ordinary KernelSU test, the Samsung manager 32687 / UAPI 5 was
+first shown as incompatible and launch was disabled. Its APK and app data were
+backed up locally, along with a fresh archive of `/data/adb/modules` and
+`/data/adb/ksu`. The official v3.3.2 manager APK (32767, UAPI 7) has a
+different signer and was installed after removing the old manager. The 17
+module directories were given ordinary `disable` markers before a full
+reboot. DFRoot's preflight recognized v3.3.2 and then launched the bundled
+KernelSU driver with `ksud start: SUCCESS`. The manager showed **Working,
+LKM, Jailbreak mode, driver 32769-7, manager 32767-7**. A shell returned
+`uid=0` in `u:r:ksu:s0`.
 
-This run establishes root and SusFS with modules disabled. It does not show
+The manual SusFS action on this KernelSU session loaded v2.4.0 / GKI-LKM;
+all nine required features and all three status queries passed. The button
+then displayed **SusFS active** and was disabled. After the test, the 16
+markers added solely for testing were removed. The sole original marker,
+`onyxzygisk/disable`, remains. DFRoot's `disable_modules` setting was
+restored to off, `susfs_enabled` to on, and the selected manager is KernelSU.
+The local backups remain under `out/kernelmanager-before-332/` and are not
+committed. BakaSU, KowSU and SukiSU Nova were not tested.
+
+The first run establishes root and SusFS with modules disabled. It does not show
 that the 16 previously active modules work together under KernelSU-Next.
 
 The later Material 3 build was installed in place with the same signing key.

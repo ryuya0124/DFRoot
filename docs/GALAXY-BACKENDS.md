@@ -67,7 +67,8 @@ broadcasts to manifest receivers, and this phone does not expose boot reason
 properties to the app UID, so ordinary unconfirmed reboots also stop auto
 start. The UI supports English, Japanese, Korean, and Simplified Chinese.
 
-The first attended phone run on SM-S948Q / BZK6 confirmed KernelSU-Next root,
-manager detection, the standard module-disable markers, and SusFS 2.4.0. See
-[the test report](PHONE-TEST-2026-12-14.md). KernelSU and the other backends
+Attended phone runs on SM-S948Q / BZK6 confirmed both KernelSU-Next and the
+official KernelSU v3.3.2 manager with their respective bundled UAPI 7
+drivers, standard module-disable markers, and SusFS 2.4.0. See
+[the test report](PHONE-TEST-2026-12-14.md). BakaSU, KowSU and SukiSU Nova
 still need phone tests. Do not enable automatic start for an untested backend.
