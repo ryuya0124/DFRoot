@@ -1,29 +1,25 @@
 package df.root;
 
-import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
-import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
-import android.view.LayoutInflater;
-import android.view.Menu;
-import android.view.MenuItem;
 import android.view.View;
-import android.view.ViewGroup;
-import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
-import android.widget.Button;
-import android.widget.ImageView;
-import android.widget.ScrollView;
-import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
+
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.widget.NestedScrollView;
+
+import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -31,200 +27,217 @@ import java.util.List;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 
-public class MainActivity extends Activity implements IReporter {
-
+public class MainActivity extends AppCompatActivity implements IReporter {
     private static final String TAG = "dfroot";
 
-    private Button btnRun;
-    private Button btnSusfs;
-    private ScrollView outputScroll;
+    private MaterialButton btnRun;
+    private MaterialButton btnSusfs;
+    private MaterialButton btnDisableModules;
+    private NestedScrollView outputScroll;
     private TextView outputView;
-    private Spinner spinnerSuManager;
-    private Context mDeCtx;
-    private final Handler mMain = new Handler(Looper.getMainLooper());
-    private final Executor mExec = Executors.newSingleThreadExecutor();
-    private int mValidSuManagerPos = 0;
+    private TextView statusValue;
+    private TextView statusDescription;
+    private TextView backendDetail;
+    private MaterialAutoCompleteTextView backendDropdown;
+    private Context deContext;
+    private SharedPreferences preferences;
+    private String selectedPackage;
+    private boolean running;
+    private boolean logStarted;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final Executor worker = Executors.newSingleThreadExecutor();
+
+    private static final class BackendEntry {
+        final String packageName;
+        final String label;
+        BackendEntry(String packageName, String label) {
+            this.packageName = packageName;
+            this.label = label;
+        }
+    }
 
     @Override
-    public void report(String msg) {
-        Log.i(TAG, msg.trim());
-        mMain.post(() -> {
-            outputView.append(msg);
-            outputScroll.post(() -> outputScroll.fullScroll(View.FOCUS_DOWN));
+    public void report(String message) {
+        Log.i(TAG, message.trim());
+        main.post(() -> {
+            if (!logStarted) {
+                outputView.setText("");
+                logStarted = true;
+            }
+            outputView.append(message);
+            outputScroll.post(() -> outputScroll.smoothScrollTo(0, outputView.getBottom()));
         });
     }
 
     @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        mDeCtx = createDeviceProtectedStorageContext();
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        deContext = createDeviceProtectedStorageContext();
+        preferences = deContext.getSharedPreferences(ExploitRunner.PREFS_NAME, Context.MODE_PRIVATE);
         setContentView(R.layout.activity_main);
 
-        getActionBar().setSubtitle("@diabl0w github/xda");
+        MaterialToolbar toolbar = findViewById(R.id.topBar);
+        toolbar.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() != R.id.action_settings) return false;
+            startActivity(new Intent(this, SettingsActivity.class));
+            return true;
+        });
 
         btnRun = findViewById(R.id.btnRun);
         btnSusfs = findViewById(R.id.btnSusfs);
+        btnDisableModules = findViewById(R.id.btnDisableModules);
+        outputScroll = findViewById(R.id.outputScroll);
+        outputView = findViewById(R.id.outputView);
+        statusValue = findViewById(R.id.statusValue);
+        statusDescription = findViewById(R.id.statusDescription);
+        backendDetail = findViewById(R.id.backendDetail);
+        backendDropdown = findViewById(R.id.backendDropdown);
+
+        configureBackends();
+        btnRun.setOnClickListener(v -> {
+            running = true;
+            logStarted = false;
+            outputView.setText("");
+            updateStatus();
+            worker.execute(this::runExploit);
+        });
         btnSusfs.setVisibility(SusfsSupport.supported() ? View.VISIBLE : View.GONE);
         btnSusfs.setOnClickListener(v -> {
             btnSusfs.setEnabled(false);
-            mExec.execute(() -> {
+            worker.execute(() -> {
                 try { report(SusfsSupport.activate(this) + "\n"); }
-                catch (Exception e) { report("SusFS: " + e + "\n"); }
-                finally { mMain.post(() -> btnSusfs.setEnabled(true)); }
+                catch (Exception e) { report(getString(R.string.result_susfs_error, e.getMessage()) + "\n"); }
+                finally {
+                    boolean active = SusfsSupport.isActive(this);
+                    main.post(() -> setSusfsState(active));
+                }
             });
         });
-        outputScroll = findViewById(R.id.outputScroll);
-        outputView = findViewById(R.id.outputView);
-        spinnerSuManager = findViewById(R.id.spinnerSuManager);
+        btnDisableModules.setOnClickListener(v -> {
+            btnDisableModules.setEnabled(false);
+            worker.execute(() -> {
+                report(ModuleRecovery.disable(this));
+                main.post(() -> btnDisableModules.setEnabled(true));
+            });
+        });
+        updateStatus();
+    }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (btnRun != null) {
+            configureBackends();
+            updateStatus();
+            refreshSusfs();
+        }
+    }
+
+    private void refreshSusfs() {
+        if (!SusfsSupport.supported()) return;
+        btnSusfs.setEnabled(false);
+        worker.execute(() -> {
+            boolean active = SusfsSupport.isActive(this);
+            main.post(() -> setSusfsState(active));
+        });
+    }
+
+    private void setSusfsState(boolean active) {
+        btnSusfs.setText(active ? R.string.susfs_active_action : R.string.susfs_action);
+        btnSusfs.setEnabled(!active);
+    }
+
+    private void configureBackends() {
         PackageManager pm = getPackageManager();
-        List<SuManagerEntry> entries = new ArrayList<>();
-        for (ApplicationInfo ai : pm.getInstalledApplications(0)) {
-            if ((ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0) continue;
-            if (!BackendCatalog.available(ai)) continue;
-            entries.add(new SuManagerEntry(ai.packageName, pm.getApplicationLabel(ai), pm.getApplicationIcon(ai)));
+        List<BackendEntry> entries = new ArrayList<>();
+        entries.add(new BackendEntry("com.rifsxd.ksunext", "KernelSU-Next"));
+        entries.add(new BackendEntry("me.weishu.kernelsu", "KernelSU"));
+        for (ApplicationInfo app : pm.getInstalledApplications(0)) {
+            if ((app.flags & ApplicationInfo.FLAG_SYSTEM) != 0) continue;
+            if (app.packageName.equals("com.rifsxd.ksunext") ||
+                    app.packageName.equals("me.weishu.kernelsu")) continue;
+            if (BackendCatalog.assetFor(app.packageName) == null) continue;
+            entries.add(new BackendEntry(app.packageName, pm.getApplicationLabel(app).toString()));
         }
-        entries.sort((a, b) -> a.label.toString().compareToIgnoreCase(b.label.toString()));
-        entries.add(0, new SuManagerEntry(null, "Select a SU Manager", null));
+        entries.sort((a, b) -> a.label.compareToIgnoreCase(b.label));
 
-        spinnerSuManager.setAdapter(new SuManagerAdapter(this, entries));
-
-        SharedPreferences prefs = mDeCtx.getSharedPreferences(ExploitRunner.PREFS_NAME, Context.MODE_PRIVATE);
-        String saved = prefs.getString(ExploitRunner.PREF_SU_MANAGER, "com.rifsxd.ksunext");
-        boolean savedFound = false;
-        for (int i = 1; i < entries.size(); i++) {
-            if (entries.get(i).packageName.equals(saved)) {
-                spinnerSuManager.setSelection(i);
-                mValidSuManagerPos = i;
-                savedFound = true;
-                break;
-            }
-        }
-        if (!savedFound && saved != null) { // Saved manager was uninstalled
-            prefs.edit().remove(ExploitRunner.PREF_SU_MANAGER).apply();
-        }
-
-        spinnerSuManager.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int pos, long id) {
-                SuManagerEntry e = entries.get(pos);
-                if (e.packageName == null) return;
-                mValidSuManagerPos = pos;
-                prefs.edit().putString(ExploitRunner.PREF_SU_MANAGER, e.packageName).apply();
-                updateRunButton();
-            }
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {}
+        List<String> labels = new ArrayList<>();
+        for (BackendEntry entry : entries) labels.add(entry.label);
+        backendDropdown.setAdapter(new ArrayAdapter<>(this,
+                android.R.layout.simple_list_item_1, labels));
+        backendDropdown.setOnItemClickListener((parent, view, index, id) -> {
+            BackendEntry entry = entries.get(index);
+            selectBackend(entry);
+            preferences.edit().putString(ExploitRunner.PREF_SU_MANAGER, entry.packageName).apply();
         });
 
-        updateRunButton();
-
-        btnRun.setOnClickListener(v -> {
-            btnRun.setEnabled(false);
-            outputView.setText("");
-            mExec.execute(this::runExploit);
-        });
-    }
-
-    @Override
-    public boolean onCreateOptionsMenu(Menu menu) {
-        getMenuInflater().inflate(R.menu.main_menu, menu);
-        return true;
-    }
-
-    @Override
-    public boolean onOptionsItemSelected(MenuItem item) {
-        if (item.getItemId() == R.id.action_settings) {
-            startActivity(new Intent(this, SettingsActivity.class));
-            return true;
+        String saved = preferences.getString(ExploitRunner.PREF_SU_MANAGER,
+                "com.rifsxd.ksunext");
+        BackendEntry current = null;
+        for (BackendEntry entry : entries) {
+            if (entry.packageName.equals(saved)) { current = entry; break; }
         }
-        return super.onOptionsItemSelected(item);
+        if (current == null && !entries.isEmpty()) {
+            current = entries.get(0);
+            preferences.edit().putString(ExploitRunner.PREF_SU_MANAGER, current.packageName).apply();
+        }
+        if (current != null) selectBackend(current);
+        else {
+            selectedPackage = null;
+            backendDropdown.setText("", false);
+            backendDetail.setText(R.string.backend_none);
+        }
     }
 
-    private void updateRunButton() {
-        btnRun.setEnabled(mValidSuManagerPos >= 1 && !new File("/dev/df").exists());
+    private void selectBackend(BackendEntry entry) {
+        selectedPackage = entry.packageName;
+        backendDropdown.setText(entry.label, false);
+        BackendCatalog.ManagerStatus status = BackendCatalog.inspect(
+                getPackageManager(), entry.packageName);
+        String details = getString(R.string.backend_version, entry.label,
+                BackendCatalog.requiredUapi(entry.packageName)) + "\n";
+        if (!status.installed)
+            details += getString(R.string.backend_missing,
+                    BackendCatalog.supportedVersions(entry.packageName));
+        else if (!status.compatible)
+            details += getString(R.string.backend_incompatible, status.versionName,
+                    status.versionCode, BackendCatalog.supportedVersions(entry.packageName));
+        else
+            details += getString(R.string.backend_installed, status.versionName,
+                    status.versionCode) + "\n" + getString(R.string.backend_help);
+        backendDetail.setText(details);
+        if (btnRun != null) updateStatus();
+    }
+
+    private void updateStatus() {
+        boolean active = new File("/dev/df").exists();
+        statusValue.setText(running ? R.string.status_running :
+                active ? R.string.status_active : R.string.status_ready);
+        statusDescription.setText(active ? R.string.status_description_active :
+                R.string.status_description_ready);
+        btnRun.setText(active ? R.string.root_active_button : R.string.launch_root);
+        btnRun.setEnabled(!running && !active && selectedPackage != null &&
+                BackendCatalog.inspect(getPackageManager(), selectedPackage).compatible);
     }
 
     private void runExploit() {
         try {
-            int rc = ExploitRunner.run(mDeCtx, this);
-            if (rc == 0 && mDeCtx.getSharedPreferences(ExploitRunner.PREFS_NAME,
-                    Context.MODE_PRIVATE).getBoolean("susfs_enabled", true)) {
+            int rc = ExploitRunner.run(deContext, this);
+            if (rc == 0 && preferences.getBoolean("susfs_enabled", true)) {
                 try { report(SusfsSupport.activate(this) + "\n"); }
-                catch (Exception e) { report("SusFS activation needs attention: " + e + "\n"); }
+                catch (Exception e) { report(getString(R.string.result_susfs_error, e.getMessage()) + "\n"); }
             }
-            String msg = rc == 0 ? "DFRoot: SUCCESS"
-                       : rc == 1 ? "DFRoot: Error - ksud nonzero exit"
-                       : rc == 2 ? "DFRoot: Error - check logcat & dmesg"
-                       : "DFRoot: Error - failed to patch files";
-            mMain.post(() -> Toast.makeText(this, msg, Toast.LENGTH_LONG).show());
+            int result = rc == 0 ? R.string.result_success : R.string.result_failed;
+            main.post(() -> Toast.makeText(this, result, Toast.LENGTH_LONG).show());
         } catch (Exception e) {
             Log.e(TAG, "exploit exception", e);
-            report("\nexception: " + e + "\n");
+            report(getString(R.string.result_exception, e.getMessage()) + "\n");
         } finally {
-            mMain.post(this::updateRunButton);
-        }
-    }
-
-    private static class SuManagerEntry {
-        final String packageName;
-        final CharSequence label;
-        final Drawable icon;
-
-        SuManagerEntry(String pkg, CharSequence label, Drawable icon) {
-            this.packageName = pkg;
-            this.label = label;
-            this.icon = icon;
-        }
-    }
-
-    private static class SuManagerAdapter extends ArrayAdapter<SuManagerEntry> {
-        SuManagerAdapter(Context ctx, List<SuManagerEntry> items) {
-            super(ctx, R.layout.item_su_manager, items);
-        }
-
-        @Override
-        public View getView(int pos, View v, ViewGroup parent) {
-            if (v == null || v.getTag() != Boolean.FALSE)
-                v = LayoutInflater.from(getContext()).inflate(R.layout.item_su_manager_closed, parent, false);
-            v.setTag(Boolean.FALSE);
-            return bindClosedView(pos, v);
-        }
-
-        @Override
-        public View getDropDownView(int pos, View v, ViewGroup parent) {
-            if (v == null || v.getTag() != Boolean.TRUE)
-                v = LayoutInflater.from(getContext()).inflate(R.layout.item_su_manager, parent, false);
-            v.setTag(Boolean.TRUE);
-            return bindView(pos, v);
-        }
-
-        @Override
-        public boolean isEnabled(int pos) {
-            return getItem(pos).packageName != null;
-        }
-
-        private View bindClosedView(int pos, View v) {
-            SuManagerEntry e = getItem(pos);
-            ImageView icon = v.findViewById(R.id.iconApp);
-            TextView label = v.findViewById(R.id.labelApp);
-            if (e.packageName == null) {
-                icon.setVisibility(View.GONE);
-                label.setVisibility(View.VISIBLE);
-                label.setText(e.label);
-            } else {
-                icon.setVisibility(View.VISIBLE);
-                label.setVisibility(View.GONE);
-                icon.setImageDrawable(e.icon);
-            }
-            return v;
-        }
-
-        private View bindView(int pos, View v) {
-            SuManagerEntry e = getItem(pos);
-            ((ImageView) v.findViewById(R.id.iconApp)).setImageDrawable(e.icon);
-            ((TextView)  v.findViewById(R.id.labelApp)).setText(e.label);
-            return v;
+            main.post(() -> {
+                running = false;
+                updateStatus();
+                refreshSusfs();
+            });
         }
     }
 }

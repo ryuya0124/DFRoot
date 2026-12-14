@@ -18,19 +18,26 @@ public class BootReceiver extends BroadcastReceiver implements IReporter {
 
     @Override
     public void onReceive(Context context, Intent intent) {
+        if (!Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) return;
+        if (!BootGuard.begin(context)) return;
         if (new File("/dev/df").exists()) {
             Log.i(TAG, "boot: already hooked, skipping");
+            BootGuard.stop(context, "root was already active before auto start");
             return;
         }
         Log.i(TAG, "boot: " + intent.getAction());
         final Context deCtx = context.createDeviceProtectedStorageContext();
         PowerManager pm = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
         PowerManager.WakeLock wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "dfroot:boot");
-        wl.acquire();
+        wl.acquire(120_000L);
         new Thread(() -> {
             try {
                 int rc = ExploitRunner.run(deCtx, this);
                 Log.i(TAG, "boot: exploit rc=" + rc);
+                if (rc != 0) {
+                    BootGuard.stop(context, "root launch returned " + rc);
+                    return;
+                }
                 if (rc == 0 && deCtx.getSharedPreferences(ExploitRunner.PREFS_NAME,
                         Context.MODE_PRIVATE).getBoolean("susfs_enabled", true)) {
                     try { Log.i(TAG, "boot: " + SusfsSupport.activate(context)); }
@@ -38,6 +45,7 @@ public class BootReceiver extends BroadcastReceiver implements IReporter {
                 }
             } catch (Exception e) {
                 Log.e(TAG, "boot: exploit exception", e);
+                BootGuard.stop(context, "root launch threw " + e.getClass().getSimpleName());
             } finally {
                 wl.release();
             }

@@ -51,8 +51,13 @@ final class SusfsSupport {
 
     private static Reply rootCommand(Context ctx, String command, int seconds) throws Exception {
         File log = new File(ctx.getCacheDir(), "susfs-command.log");
-        Process p = new ProcessBuilder("su", "-c", command)
-                .redirectErrorStream(true).redirectOutput(log).start();
+        Process p;
+        try {
+            p = new ProcessBuilder("/system/bin/su", "-c", command)
+                    .redirectErrorStream(true).redirectOutput(log).start();
+        } catch (java.io.IOException missing) {
+            throw new IllegalStateException(ctx.getString(R.string.grant_needed), missing);
+        }
         if (!p.waitFor(seconds, TimeUnit.SECONDS)) {
             p.destroyForcibly();
             throw new IllegalStateException("SusFS command timed out; check status after reboot");
@@ -93,6 +98,17 @@ final class SusfsSupport {
                 "CONFIG_KSU_SUSFS_OPEN_REDIRECT", "CONFIG_KSU_SUSFS_SUS_MAP"})
             if (!features.contains(required)) return false;
         return true;
+    }
+
+    static boolean isActive(Context ctx) {
+        if (!supported()) return false;
+        try {
+            File statusTool = checked(new File(ctx.getApplicationInfo().nativeLibraryDir,
+                    "librmgususfs_status.so"), STATUS_HASH);
+            return active(status(ctx, statusTool));
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     static String activate(Context ctx) throws Exception {

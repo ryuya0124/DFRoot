@@ -20,8 +20,8 @@ android {
         applicationId = "df.root"
         minSdk = 32
         targetSdk = 37
-        versionCode = 408
-        versionName = "4.7-galaxy.1"
+        versionCode = 410
+        versionName = "4.7-galaxy.3"
 
         ndk {
             abiFilters += listOf("arm64-v8a")
@@ -82,4 +82,6 @@ androidComponents {
 }
 
 dependencies {
+    implementation("com.google.android.material:material:1.14.0")
+    testImplementation("junit:junit:4.13.2")
 }

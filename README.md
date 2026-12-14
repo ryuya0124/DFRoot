@@ -6,7 +6,7 @@
 
 Galaxy S26 Ultra backend work is documented in [docs/GALAXY-BACKENDS.md](docs/GALAXY-BACKENDS.md).
 
-DFRoot is an Android rooting tool that exploits CVE-2026-43284 (DirtyFrag) — a kernel page cache write primitive — to load a custom kernel module without requiring an unlocked bootloader. It is intentionally designed to be SU Manager agnostic and works with any KernelSU-compatible SU manager.
+DFRoot is an Android rooting tool that exploits CVE-2026-43284 (DirtyFrag) — a kernel page cache write primitive — to load a custom kernel module without requiring an unlocked bootloader. This Galaxy branch supports the S26 Ultra family on an android16 / Linux 6.12 / 4 KB kernel and bundles matching current KernelSU-family drivers and daemons.
 
 > [!IMPORTANT]
 > Before hitting that fork button, consider making a pull request instead :)
@@ -37,14 +37,21 @@ A: Typically Android will detect bootloops and boot you into Safe Mode, otherwis
 > [!WARNING]
 > I am not responsible for any damage to your device.
 
-1. Install [DFRoot](https://github.com/diabl0w/DFRoot/releases/latest)
-2. Install a SU Manager from below:
-   - Samsung:
-     - [diabl0w's KernelSU](https://github.com/diabl0w/KernelSU/releases/latest)
-   - Other:
-     - [KernelSU](https://github.com/tiann/KernelSU/releases/latest)
-     - [KernelSU-Next](https://github.com/KernelSU-Next/KernelSU-Next/releases/latest)
-     - [KowSU](https://github.com/KOWX712/KernelSU/releases/latest)
+1. Install the APK built from this branch. An APK signed with a different key cannot update an existing DFRoot installation.
+2. Install a manager with a verified UAPI-compatible build in [the backend table](docs/GALAXY-BACKENDS.md). KernelSU-Next is the initial selection when present. DFRoot checks the installed manager and its version before starting root.
+3. From a full reboot, launch root once with modules disabled. After root is verified, grant DFRoot superuser access in the selected manager to activate SusFS. The SusFS switch is on by default and can be turned off in Settings.
+
+The Material 3 interface follows the device's light or dark theme and supports
+English, Japanese, Korean and Simplified Chinese. On Android 13 or newer, its
+language can also be selected separately in the system's app language settings.
+The SusFS action is disabled when the live status check confirms it is active.
+
+**Start at boot** is off initially. An automatic root attempt is recorded under
+the current kernel boot ID. After checking that the phone works normally, open
+Settings and tap **Confirm this boot is stable**. If the phone reboots before
+confirmation, or root launch returns an error, the next boot turns auto start
+off. This intentionally also stops auto start after an ordinary reboot that
+was not confirmed. Re-enable it in Settings only after checking the phone.
 
 > If you have a custom KernelSU fork for a specific manufacturer, please make a pull request to add it here.
 
@@ -53,7 +60,8 @@ A: Typically Android will detect bootloops and boot you into Safe Mode, otherwis
 - Start on Boot
 - Automatic soft reboot (if `late-load --soft-reboot` supported by your SU Manager)
 - RO Partition Protection
-- Disable all KernelSU modules, to recover from a broken one
+- Disable all KernelSU modules with ordinary `disable` files, to recover from a broken one
+- Optional boot-local SusFS activation
 - Shizuku not needed — regain root without WiFi!
 
 ## How it works

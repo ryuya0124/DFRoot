@@ -1,11 +1,16 @@
 <resources>
-    <style name="Theme.DirtyFrag" parent="android:Theme.Material">
-        <item name="android:windowBackground">@android:color/black</item>
-        <item name="android:colorBackground">@android:color/black</item>
-        <item name="android:colorPrimary">#4A7A57</item>
-        <item name="android:colorAccent">#4A7A57</item>
-        <item name="android:colorButtonNormal">@color/btn_background_color</item>
-        <item name="android:buttonCornerRadius">24dp</item>
-        <item name="android:buttonStyle">@style/Widget.DirtyFrag.Button</item>
+    <style name="Theme.DirtyFrag" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">#91D8B3</item>
+        <item name="colorOnPrimary">#063C2C</item>
+        <item name="colorPrimaryContainer">#205B43</item>
+        <item name="colorOnPrimaryContainer">#C7F2D9</item>
+        <item name="colorSecondaryContainer">#354940</item>
+        <item name="colorSurface">#101713</item>
+        <item name="colorSurfaceVariant">#28312B</item>
+        <item name="colorOnSurface">#E0EAE1</item>
+        <item name="android:statusBarColor">#101713</item>
+        <item name="android:navigationBarColor">#101713</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
     </style>
 </resources>

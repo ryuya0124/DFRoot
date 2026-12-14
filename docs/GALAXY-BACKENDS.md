@@ -24,11 +24,28 @@ their source and hashes identified here.
 
 The selection is limited to Samsung S26 Ultra family models with an
 `android16` / Linux 6.12 / 4 KB kernel. Older manager-supplied daemon builds
-are not supported in this branch. The selected manager must understand the UAPI
-listed above. Switching backends requires a full device reboot because a
+are not supported in this branch. The selector shows KernelSU and KernelSU-Next
+even if absent or incompatible, with their installed version and supported
+versions. It disables the launch action until the selected manager is
+compatible, and the runner rechecks immediately before invoking DirtyFrag.
+The selected manager must understand the UAPI listed above. Switching backends
+requires a full device reboot because a
 different driver cannot replace one already loaded in the same boot.
 
-The module recovery switch writes `/data/adb/modules/<id>/disable` on each real
+The current [official KernelSU v3.3.2 release](https://github.com/tiann/KernelSU/releases/tag/v3.3.2)
+has manager version code **32767**. Its `libkernelsu.so` returns manager UAPI
+**7**, verified from the published APK (SHA-256
+`6ec8cf9be90b88328e9298702b43be42c1d12f8843c34dddf8de6bee38115790`).
+It matches this branch's KernelSU driver 32769 / UAPI 7.
+The verified official CI manager 32772 is also accepted. The phone's existing
+Samsung manager 32687 / UAPI 5 is rejected before root starts. Its different
+signing key prevents an in-place official APK update; that manager and its
+profiles are left untouched. KernelSU-Next 33763–33764 is accepted for the
+bundled Next driver. Unknown future manager versions must be reviewed before
+they are added to this allowlist.
+
+The recovery button and module recovery switch write
+`/data/adb/modules/<id>/disable` on each real
 module directory. It does not move or delete a module. Existing `disable`
 files are preserved. Re-enable a module from its manager when the phone is
 stable; the switch only applies during a subsequent DFRoot run.
@@ -40,10 +57,17 @@ loader and status helper are unchanged from RMGU 1.4.18. Their source is
 `backends/susfs/` in that tag and module source commit
 `4ccc6e349c14e3116a0115950450b1a7d76ab545`. DFRoot asks its manager for
 an `su` grant, checks that no SusFS ABI is already partly loaded, runs the
-verified loader, and reads status again. Boot start remains disabled by default.
+verified loader, and reads status again. The Material 3 action is greyed out
+when the full status check confirms SusFS is active. Boot start remains
+disabled by default. It records the kernel boot ID for an auto-root attempt;
+the user must confirm a stable session in Settings. An unconfirmed reboot or
+launch error disables the receiver before another auto-root attempt. This
+guard does not use a fixed time interval. Android does not deliver shutdown
+broadcasts to manifest receivers, and this phone does not expose boot reason
+properties to the app UID, so ordinary unconfirmed reboots also stop auto
+start. The UI supports English, Japanese, Korean, and Simplified Chinese.
 
-This branch has host compilation and bundle checks only until a separate phone
-test confirms root, manager detection, modules and SusFS on the target firmware.
-In particular, the previous KernelSU-Next manager APK with UAPI 4 cannot be
-used with this UAPI 7 driver. Do not enable automatic start before a successful
-attended run from a full reboot.
+The first attended phone run on SM-S948Q / BZK6 confirmed KernelSU-Next root,
+manager detection, the standard module-disable markers, and SusFS 2.4.0. See
+[the test report](PHONE-TEST-2026-12-14.md). KernelSU and the other backends
+still need phone tests. Do not enable automatic start for an untested backend.
