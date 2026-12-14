@@ -42,6 +42,17 @@ final class BackendCatalog {
         }
     }
 
+    static String daemonSha256(String packageName) {
+        switch (packageName) {
+            case "me.weishu.kernelsu": return "ab76887f0e45cf68ed886897950493fad6a131693820eec55f6c58ebc355fe95";
+            case "com.rifsxd.ksunext": return "fa15ff4226cf972396810f7d2d949c817b9dc459e2cf12793cc7a161c0f58c59";
+            case "org.bakasu.bakasu": return "6c8a29e28d1826323580995c49d617579fcf18a99e072b99c9006404645a0698";
+            case "com.kowx712.supermanager": return "0983ceea1ae3f7bf69be10919eba8db10e5e72433acbf56275c69df45f25f9a1";
+            case "com.sukisu.nova": return "729cd0bf26df94b45313d851194df7d82086ff8fd3f68b9f9a985500fe12e54f";
+            default: return null;
+        }
+    }
+
     static boolean pinnedRoute() { return galaxyKernel(); }
 
     static boolean hasManagerDaemon(android.content.pm.ApplicationInfo app) {

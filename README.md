@@ -35,5 +35,6 @@
 - **元プロジェクト:** [diabl0w/DFRoot](https://github.com/diabl0w/DFRoot)。本リポジトリはそのforkであり、元プロジェクトの公式リリースではありません。
 - Galaxy向けバックエンドとSusFSのビルド: [xorpix/Root-My-Galaxy-Ultra](https://github.com/xorpix/Root-My-Galaxy-Ultra)。取り込んだ版、ハッシュ、元ソースは[対応表](docs/GALAXY-BACKENDS.md)に記載しています。
 - 元DFRootが参照する実装: [lsposed/lspromise](https://github.com/lsposed/lspromise)、[polygraphene/DFReroot](https://github.com/polygraphene/DFReroot)、[combeng6th/DirtyInit](https://github.com/combeng6th/DirtyInit)。
+- バックエンド圧縮の展開: [XZ for Java](https://tukaani.org/xz/java.html)（0BSD）。
 
 DFRoot本体は[GPL-2.0](LICENSE)です。バンドルしたバックエンドには各元プロジェクトのライセンスが適用されます。

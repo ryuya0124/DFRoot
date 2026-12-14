@@ -6,7 +6,7 @@ plugins {
 
 val signingProps = Properties()
 val signingPropsFile = rootProject.file("signing.properties")
-if (signingPropsFile.exists()) signingProps.load(signingPropsFile.inputStream())
+if (signingPropsFile.exists()) signingPropsFile.reader(Charsets.UTF_8).use(signingProps::load)
 
 android {
     namespace = "df.root"
@@ -20,8 +20,8 @@ android {
         applicationId = "df.root"
         minSdk = 32
         targetSdk = 37
-        versionCode = 411
-        versionName = "4.7-fork.4"
+        versionCode = 412
+        versionName = "4.7-fork.5"
 
         ndk {
             abiFilters += listOf("arm64-v8a")
@@ -71,6 +71,10 @@ android {
             keepDebugSymbols += listOf("**/librmgususfs_loader.so", "**/librmgususfs_status.so")
         }
     }
+
+    androidResources {
+        noCompress += "xz"
+    }
 }
 
 androidComponents {
@@ -83,5 +87,6 @@ androidComponents {
 
 dependencies {
     implementation("com.google.android.material:material:1.14.0")
+    implementation("org.tukaani:xz:1.13")
     testImplementation("junit:junit:4.13.2")
 }

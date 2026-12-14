@@ -14,6 +14,14 @@ For a release variant, provide a local, ignored `signing.properties` with `KEYST
 
 The 4.7-galaxy.3 phone build used certificate SHA-256 `18014a67e709e973c8723ec4a6cd5ed079cb1fd29436f2c0fbd657f46e3c010b`. CI debug artifacts can have a different signing certificate and must not be presented as an in-place update to that build.
 
+## APK size and pinned backend archive
+
+The release variant already uses R8 code shrinking, resource shrinking, one `arm64-v8a` ABI, and compressed native libraries. The five S26 pinned daemons dominated the APK. Their original bytes remain in `backends/pinned/`; the APK contains one solid XZ archive at `app/src/main/assets/backends.tar.xz`. To regenerate it after changing a pinned daemon, update its hashes in `tools/pack-backends.go` and `BackendCatalog.java`, then run `go run ./tools/pack-backends.go` from the repository root. Go and `xz` are build-time tools only; the archive is committed, so Android builds need neither.
+
+At runtime, [XZ for Java 1.13](https://tukaani.org/xz/java.html) streams the archive with a 128 MiB decoder limit. DFRoot extracts the selected daemon to a temporary file, checks its SHA-256 against the pinned value, and then replaces the staged daemon. The unit test decodes every entry and compares it byte-for-byte with the original. The generic manager-supplied `libksud.so` route does not read this archive. XZ for Java 1.13 uses the 0BSD license.
+
+Release APK size changed from 17,398,721 bytes in 4.7-fork.4 to 7,924,494 bytes in 4.7-fork.5. No backend, KMI, language, or SusFS payload was removed.
+
 ## Root chain
 
 DFRoot's DirtyFrag primitive writes selected page-cache blocks via the kernel's AES-CBC ESP handling and `splice()`. A helper is staged into `crash_dump64`; the matching KMI module image is staged into a vendor-labeled target; shellcode in `libc++.so` is triggered from init and loads the kernel module. The module adjusts the runtime policy required for the temporary root daemon, and the bootstrap launches the selected daemon. The page-cache hooks are restored during cleanup. The S26 Ultra route stages its pinned daemon/driver pair; all other supported KMIs stage the selected manager's `libksud.so` as upstream does. The latter route has no phone validation in this fork.

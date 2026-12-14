@@ -34,5 +34,6 @@ The Material 3 interface supports English, Japanese, Korean, and Simplified Chin
 - **Original project:** [diabl0w/DFRoot](https://github.com/diabl0w/DFRoot). This is a fork, not an official release of the original project.
 - Galaxy backend and SusFS builds: [xorpix/Root-My-Galaxy-Ultra](https://github.com/xorpix/Root-My-Galaxy-Ultra). Exact versions, hashes, and source locations are in the [backend table](docs/GALAXY-BACKENDS.md).
 - Sources credited by the original DFRoot: [lsposed/lspromise](https://github.com/lsposed/lspromise), [polygraphene/DFReroot](https://github.com/polygraphene/DFReroot), and [combeng6th/DirtyInit](https://github.com/combeng6th/DirtyInit).
+- Backend archive decoding: [XZ for Java](https://tukaani.org/xz/java.html) (0BSD).
 
 DFRoot itself is [GPL-2.0](LICENSE). Bundled backend components retain their upstream licenses.

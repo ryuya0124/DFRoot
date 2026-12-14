@@ -8,6 +8,11 @@ daemons are the unmodified files from `app/src/main/assets/azhl/<id>/ksud` in
 that tag. Each daemon embeds its matching driver; a manager's own `libksud.so`
 must not be substituted for one of these pairs.
 
+The original binary files are retained in `backends/pinned/`. The APK packs
+them into `app/src/main/assets/backends.tar.xz`; staging extracts the chosen
+file and checks its SHA-256. The archive changes storage only, not the daemon
+bytes or the driver/manager pair.
+
 | Manager package | Backend | Driver / UAPI | Daemon SHA-256 |
 | --- | --- | --- | --- |
 | `me.weishu.kernelsu` | KernelSU | 32769 / 7 | `ab76887f0e45cf68ed886897950493fad6a131693820eec55f6c58ebc355fe95` |
