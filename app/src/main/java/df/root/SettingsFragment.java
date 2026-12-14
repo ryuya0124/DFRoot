@@ -47,5 +47,13 @@ public class SettingsFragment extends PreferenceFragment {
             dePrefs.edit().putBoolean("disable_modules", (Boolean) value).apply();
             return true;
         });
+
+        SwitchPreference susfsPref = (SwitchPreference) findPreference("susfs_enabled");
+        susfsPref.setPersistent(false);
+        susfsPref.setChecked(dePrefs.getBoolean("susfs_enabled", true));
+        susfsPref.setOnPreferenceChangeListener((pref, value) -> {
+            dePrefs.edit().putBoolean("susfs_enabled", (Boolean) value).apply();
+            return true;
+        });
     }
 }

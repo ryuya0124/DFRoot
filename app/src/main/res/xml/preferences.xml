@@ -18,4 +18,10 @@
         android:summary="Turn this on if a broken module is crashing your device. The next run will launch with all modules disabled."
         android:defaultValue="false" />
 
+    <SwitchPreference
+        android:key="susfs_enabled"
+        android:title="Activate SusFS after root"
+        android:summary="Enabled by default. Turning this off after SusFS loaded takes effect after a full reboot."
+        android:defaultValue="true" />
+
 </PreferenceScreen>

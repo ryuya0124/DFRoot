@@ -6,11 +6,13 @@
 #include <sys/ioctl.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
+#include <sys/utsname.h>
 #include <unistd.h>
 
 #define BLKROSET   0x125d
 #define KSUD_STAGE "/data/user_de/0/df.root/ksud"
 #define KSUD       "/data/adb/ksud"
+#define KSUD_RELOAD_STAGE "/data/local/tmp/.ksud-stage"
 #define PREFS_PATH "/data/user_de/0/df.root/shared_prefs/dfroot.xml"
 #define MODULES_DIR "/data/adb/modules"
 
@@ -162,8 +164,34 @@ static int run_ctx(const char *ctx, char *const argv[])
         _exit(127);
     }
     int status;
-    waitpid(pid, &status, 0);
+    if (waitpid(pid, &status, 0) != pid) return -1;
     return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
+}
+
+/* The pinned Galaxy daemons copy this file before installing the driver. */
+static int stage_reload_daemon(void)
+{
+    int src = open(KSUD_STAGE, O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
+    if (src < 0) return -1;
+    int dst = open(KSUD_RELOAD_STAGE,
+                   O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW | O_CLOEXEC, 0700);
+    if (dst < 0) { close(src); return -1; }
+    char buf[65536];
+    ssize_t n;
+    int failed = 0;
+    while ((n = read(src, buf, sizeof(buf))) > 0) {
+        ssize_t off = 0;
+        while (off < n) {
+            ssize_t written = write(dst, buf + off, (size_t)(n - off));
+            if (written <= 0) { failed = 1; break; }
+            off += written;
+        }
+        if (failed) break;
+    }
+    if (n < 0 || fchmod(dst, 0700) || fsync(dst)) failed = 1;
+    close(dst);
+    close(src);
+    return failed ? -1 : 0;
 }
 
 static void touch(const char *path)
@@ -178,19 +206,32 @@ static void touch(const char *path)
 static int disable_modules(void)
 {
     DIR *dir = opendir(MODULES_DIR);
-    if (!dir)
-        return -1;
+    if (!dir) return -1;
 
     struct dirent *ent;
+    int failed = 0;
     while ((ent = readdir(dir))) {
         if (ent->d_name[0] == '.')
             continue;
-        char path[256];
-        snprintf(path, sizeof(path), MODULES_DIR "/%s/disable", ent->d_name);
-        touch(path);
+        char module[512], path[544];
+        if (snprintf(module, sizeof(module), MODULES_DIR "/%s", ent->d_name)
+                >= (int)sizeof(module) ||
+            snprintf(path, sizeof(path), "%s/disable", module) >= (int)sizeof(path)) {
+            failed = 1;
+            continue;
+        }
+        struct stat st;
+        if (lstat(module, &st) || !S_ISDIR(st.st_mode)) continue;
+        if (lstat(path, &st) == 0) {
+            if (!S_ISREG(st.st_mode)) failed = 1;
+            continue;
+        }
+        int fd = open(path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0644);
+        if (fd < 0) failed = 1;
+        else close(fd);
     }
     closedir(dir);
-    return 0;
+    return failed ? -1 : 0;
 }
 
 int main(void)
@@ -219,8 +260,19 @@ int main(void)
         }
     }
 
-    touch("/dev/dfm5");    
-    if (run_ctx(NULL, (char *[]){ KSUD_STAGE, "late-load", "--package-name", su_manager, NULL }) == 0) {
+    if (stage_reload_daemon()) {
+        touch("/dev/dfme2");
+        return 1;
+    }
+    struct utsname kernel;
+    int galaxy_kmi = uname(&kernel) == 0 &&
+        strstr(kernel.release, "android16-") != NULL &&
+        strncmp(kernel.release, "6.12.", 5) == 0;
+    touch("/dev/dfm5");
+    char *argv_galaxy[] = { KSUD_STAGE, "late-load", "--allow-shell", "--kmi",
+                            "android16-6.12", "--package-name", su_manager, NULL };
+    char *argv_other[] = { KSUD_STAGE, "late-load", "--package-name", su_manager, NULL };
+    if (run_ctx(NULL, galaxy_kmi ? argv_galaxy : argv_other) == 0) {
         touch("/dev/dfm6");
         if (soft_reboot) {
             while (late_load_running()) sleep(1);
@@ -228,6 +280,7 @@ int main(void)
         }
     } else {
         touch("/dev/dfme2");
+        return 1;
     }
         
     return 0;

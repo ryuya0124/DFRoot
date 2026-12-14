@@ -33,6 +33,12 @@
 
     </LinearLayout>
 
+    <Button
+        android:id="@+id/btnSusfs"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Activate SusFS (this boot)" />
+
     <ScrollView
         android:id="@+id/outputScroll"
         android:layout_width="match_parent"

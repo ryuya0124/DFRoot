@@ -1,0 +1,49 @@
+# Galaxy S26 Ultra backend branch
+
+This branch starts from DFRoot `7a6513a` (v4.7 plus libbase fallback). It keeps
+DFRoot's DirtyFrag chain and adds five pinned Samsung-compatible daemon/driver
+pairs from [Root My Galaxy Ultra 1.4.18](https://github.com/xorpix/Root-My-Galaxy-Ultra/releases/tag/1.4.18),
+source tag commit `94e0b71cf22909e622ba147237b6633306f468ca`. The bundled
+daemons are the unmodified files from `app/src/main/assets/azhl/<id>/ksud` in
+that tag. Each daemon embeds its matching driver; a manager's own `libksud.so`
+must not be substituted for one of these pairs.
+
+| Manager package | Backend | Driver / UAPI | Daemon SHA-256 |
+| --- | --- | --- | --- |
+| `me.weishu.kernelsu` | KernelSU | 32769 / 7 | `ab76887f0e45cf68ed886897950493fad6a131693820eec55f6c58ebc355fe95` |
+| `com.rifsxd.ksunext` | KernelSU-Next | 33763 / 7 | `fa15ff4226cf972396810f7d2d949c817b9dc459e2cf12793cc7a161c0f58c59` |
+| `org.bakasu.bakasu` | BakaSU | 35308 / 6 | `6c8a29e28d1826323580995c49d617579fcf18a99e072b99c9006404645a0698` |
+| `com.kowx712.supermanager` | KowSU | 32797 / 7 | `0983ceea1ae3f7bf69be10919eba8db10e5e72433acbf56275c69df45f25f9a1` |
+| `com.sukisu.nova` | SukiSU Nova | 35189 / 7 | `729cd0bf26df94b45313d851194df7d82086ff8fd3f68b9f9a985500fe12e54f` |
+
+The source patches and build manifests for the five pairs live in
+`backends/<id>/` in the linked RMGU source tag. RMGU is Apache-2.0 licensed;
+the backend projects and embedded kernel modules carry their respective
+upstream licenses. This fork includes the unchanged compiled artifacts with
+their source and hashes identified here.
+
+The selection is limited to Samsung S26 Ultra family models with an
+`android16` / Linux 6.12 / 4 KB kernel. Older manager-supplied daemon builds
+are not supported in this branch. The selected manager must understand the UAPI
+listed above. Switching backends requires a full device reboot because a
+different driver cannot replace one already loaded in the same boot.
+
+The module recovery switch writes `/data/adb/modules/<id>/disable` on each real
+module directory. It does not move or delete a module. Existing `disable`
+files are preserved. Re-enable a module from its manager when the phone is
+stable; the switch only applies during a subsequent DFRoot run.
+
+KernelSU-Next is the initial manager selection when it is installed. SusFS is
+on by default after root, and can be turned off in Settings. The button on the
+main screen retries activation in the current boot. The included 2.4.0 module,
+loader and status helper are unchanged from RMGU 1.4.18. Their source is
+`backends/susfs/` in that tag and module source commit
+`4ccc6e349c14e3116a0115950450b1a7d76ab545`. DFRoot asks its manager for
+an `su` grant, checks that no SusFS ABI is already partly loaded, runs the
+verified loader, and reads status again. Boot start remains disabled by default.
+
+This branch has host compilation and bundle checks only until a separate phone
+test confirms root, manager detection, modules and SusFS on the target firmware.
+In particular, the previous KernelSU-Next manager APK with UAPI 4 cannot be
+used with this UAPI 7 driver. Do not enable automatic start before a successful
+attended run from a full reboot.

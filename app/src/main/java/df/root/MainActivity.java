@@ -36,6 +36,7 @@ public class MainActivity extends Activity implements IReporter {
     private static final String TAG = "dfroot";
 
     private Button btnRun;
+    private Button btnSusfs;
     private ScrollView outputScroll;
     private TextView outputView;
     private Spinner spinnerSuManager;
@@ -62,6 +63,16 @@ public class MainActivity extends Activity implements IReporter {
         getActionBar().setSubtitle("@diabl0w github/xda");
 
         btnRun = findViewById(R.id.btnRun);
+        btnSusfs = findViewById(R.id.btnSusfs);
+        btnSusfs.setVisibility(SusfsSupport.supported() ? View.VISIBLE : View.GONE);
+        btnSusfs.setOnClickListener(v -> {
+            btnSusfs.setEnabled(false);
+            mExec.execute(() -> {
+                try { report(SusfsSupport.activate(this) + "\n"); }
+                catch (Exception e) { report("SusFS: " + e + "\n"); }
+                finally { mMain.post(() -> btnSusfs.setEnabled(true)); }
+            });
+        });
         outputScroll = findViewById(R.id.outputScroll);
         outputView = findViewById(R.id.outputView);
         spinnerSuManager = findViewById(R.id.spinnerSuManager);
@@ -70,7 +81,7 @@ public class MainActivity extends Activity implements IReporter {
         List<SuManagerEntry> entries = new ArrayList<>();
         for (ApplicationInfo ai : pm.getInstalledApplications(0)) {
             if ((ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0) continue;
-            if (!ExploitRunner.hasKsud(ai)) continue;
+            if (!BackendCatalog.available(ai)) continue;
             entries.add(new SuManagerEntry(ai.packageName, pm.getApplicationLabel(ai), pm.getApplicationIcon(ai)));
         }
         entries.sort((a, b) -> a.label.toString().compareToIgnoreCase(b.label.toString()));
@@ -79,7 +90,7 @@ public class MainActivity extends Activity implements IReporter {
         spinnerSuManager.setAdapter(new SuManagerAdapter(this, entries));
 
         SharedPreferences prefs = mDeCtx.getSharedPreferences(ExploitRunner.PREFS_NAME, Context.MODE_PRIVATE);
-        String saved = prefs.getString(ExploitRunner.PREF_SU_MANAGER, null);
+        String saved = prefs.getString(ExploitRunner.PREF_SU_MANAGER, "com.rifsxd.ksunext");
         boolean savedFound = false;
         for (int i = 1; i < entries.size(); i++) {
             if (entries.get(i).packageName.equals(saved)) {
@@ -137,6 +148,11 @@ public class MainActivity extends Activity implements IReporter {
     private void runExploit() {
         try {
             int rc = ExploitRunner.run(mDeCtx, this);
+            if (rc == 0 && mDeCtx.getSharedPreferences(ExploitRunner.PREFS_NAME,
+                    Context.MODE_PRIVATE).getBoolean("susfs_enabled", true)) {
+                try { report(SusfsSupport.activate(this) + "\n"); }
+                catch (Exception e) { report("SusFS activation needs attention: " + e + "\n"); }
+            }
             String msg = rc == 0 ? "DFRoot: SUCCESS"
                        : rc == 1 ? "DFRoot: Error - ksud nonzero exit"
                        : rc == 2 ? "DFRoot: Error - check logcat & dmesg"

@@ -31,6 +31,11 @@ public class BootReceiver extends BroadcastReceiver implements IReporter {
             try {
                 int rc = ExploitRunner.run(deCtx, this);
                 Log.i(TAG, "boot: exploit rc=" + rc);
+                if (rc == 0 && deCtx.getSharedPreferences(ExploitRunner.PREFS_NAME,
+                        Context.MODE_PRIVATE).getBoolean("susfs_enabled", true)) {
+                    try { Log.i(TAG, "boot: " + SusfsSupport.activate(context)); }
+                    catch (Exception e) { Log.e(TAG, "boot: SusFS activation failed", e); }
+                }
             } catch (Exception e) {
                 Log.e(TAG, "boot: exploit exception", e);
             } finally {
