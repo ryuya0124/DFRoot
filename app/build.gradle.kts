@@ -68,6 +68,7 @@ android {
     packaging {
         jniLibs {
             useLegacyPackaging = true
+            keepDebugSymbols += listOf("**/librmgususfs_loader.so", "**/librmgususfs_status.so")
         }
     }
 }
