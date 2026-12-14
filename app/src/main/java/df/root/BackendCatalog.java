@@ -3,9 +3,10 @@ package df.root;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageInfo;
 import android.os.Build;
+import java.io.File;
 
 
-/** Exact manager/daemon pairs built for the Galaxy android16-6.12 kernel. */
+/** Pinned Galaxy pairs, with upstream manager-supplied daemons on other KMIs. */
 final class BackendCatalog {
     private BackendCatalog() {}
 
@@ -39,6 +40,13 @@ final class BackendCatalog {
             case "com.sukisu.nova": return "backends/sukisu.ksud";
             default: return null;
         }
+    }
+
+    static boolean pinnedRoute() { return galaxyKernel(); }
+
+    static boolean hasManagerDaemon(android.content.pm.ApplicationInfo app) {
+        return app.nativeLibraryDir != null &&
+                new File(app.nativeLibraryDir, "libksud.so").isFile();
     }
 
     static long requiredManagerVersion(String packageName) {
@@ -76,12 +84,13 @@ final class BackendCatalog {
     }
 
     static ManagerStatus inspect(PackageManager pm, String packageName) {
-        if (assetFor(packageName) == null)
-            return new ManagerStatus(false, false, 0, "");
         try {
             PackageInfo app = pm.getPackageInfo(packageName, 0);
             long version = app.getLongVersionCode();
-            return new ManagerStatus(true, compatibleVersion(packageName, version), version,
+            boolean compatible = pinnedRoute()
+                    ? assetFor(packageName) != null && compatibleVersion(packageName, version)
+                    : version > 0 && hasManagerDaemon(pm.getApplicationInfo(packageName, 0));
+            return new ManagerStatus(true, compatible, version,
                     app.versionName == null ? "" : app.versionName);
         } catch (PackageManager.NameNotFoundException e) {
             return new ManagerStatus(false, false, 0, "");

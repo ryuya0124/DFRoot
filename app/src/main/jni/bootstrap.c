@@ -11,6 +11,7 @@
 
 #define BLKROSET   0x125d
 #define KSUD_STAGE "/data/user_de/0/df.root/ksud"
+#define PINNED_BACKEND "/data/user_de/0/df.root/pinned_backend"
 #define KSUD       "/data/adb/ksud"
 #define KSUD_RELOAD_STAGE "/data/local/tmp/.ksud-stage"
 #define PREFS_PATH "/data/user_de/0/df.root/shared_prefs/dfroot.xml"
@@ -264,15 +265,12 @@ int main(void)
         touch("/dev/dfme2");
         return 1;
     }
-    struct utsname kernel;
-    int galaxy_kmi = uname(&kernel) == 0 &&
-        strstr(kernel.release, "android16-") != NULL &&
-        strncmp(kernel.release, "6.12.", 5) == 0;
+    int pinned_backend = access(PINNED_BACKEND, F_OK) == 0;
     touch("/dev/dfm5");
     char *argv_galaxy[] = { KSUD_STAGE, "late-load", "--allow-shell", "--kmi",
                             "android16-6.12", "--package-name", su_manager, NULL };
     char *argv_other[] = { KSUD_STAGE, "late-load", "--package-name", su_manager, NULL };
-    if (run_ctx(NULL, galaxy_kmi ? argv_galaxy : argv_other) == 0) {
+    if (run_ctx(NULL, pinned_backend ? argv_galaxy : argv_other) == 0) {
         touch("/dev/dfm6");
         if (soft_reboot) {
             while (late_load_running()) sleep(1);

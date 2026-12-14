@@ -1,16 +1,20 @@
 <resources>
-    <string name="app_name">DFRoot Galaxy</string>
-    <string name="home_title">Galaxy root</string>
-    <string name="home_subtitle">임시 루트 · S26 Ultra</string>
+    <string name="app_name">DFRoot</string>
+    <string name="home_title">임시 루트</string>
+    <string name="home_subtitle">지원 Android 커널</string>
     <string name="status_title">현재 부팅</string>
     <string name="status_ready">시작 준비 완료</string>
     <string name="status_active">루트 실행 중</string>
     <string name="status_running">루트 시작 중…</string>
     <string name="status_description_ready">백엔드를 선택하고 완전히 재부팅한 후 시작하세요.</string>
+    <string name="status_unsupported">이 arm64 커널 KMI에 맞는 DFRoot 모듈이 없습니다.</string>
     <string name="status_description_active">루트가 실행 중입니다. 권한은 관리자 앱에서 확인하세요.</string>
     <string name="backend_title">루트 백엔드</string>
     <string name="backend_hint">관리자 선택</string>
     <string name="backend_help">설치된 버전이 포함된 드라이버와 호환됩니다. 백엔드를 바꾸려면 완전히 재부팅해야 합니다.</string>
+    <string name="backend_generic_version">%1$s · 관리자 제공 데몬</string>
+    <string name="backend_generic_requirements">libksud.so가 포함된 관리자</string>
+    <string name="backend_generic_help">관리자 자체 데몬을 사용합니다. 드라이버와 기기 커널의 호환성은 별도로 필요합니다.</string>
     <string name="backend_missing">설치되지 않음 · 지원 버전: %1$s</string>
     <string name="backend_incompatible">설치됨: %1$s (%2$d) · 지원 버전: %3$s</string>
     <string name="backend_installed">설치됨: %1$s (%2$d)</string>

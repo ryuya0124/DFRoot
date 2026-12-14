@@ -1,21 +1,23 @@
-# DFRoot Galaxy
+# DFRoot fork
 
 [日本語](README.md) · [Download](https://github.com/ryuya0124/DFRoot/releases) · [Developer notes](docs/DEVELOPMENT.md)
 
-This is a Galaxy S26 Ultra temporary-root fork of [diabl0w/DFRoot](https://github.com/diabl0w/DFRoot). It uses DirtyFrag (CVE-2026-43284) to load a KernelSU-family driver for the current boot. It does not unlock the bootloader or change a partition. A full reboot clears the loaded root and SusFS kernel modules.
+This temporary-root fork of [diabl0w/DFRoot](https://github.com/diabl0w/DFRoot) retains upstream's multiple-KMI support and adds pinned KernelSU-family backends and SusFS for the Galaxy S26 Ultra. DirtyFrag (CVE-2026-43284) loads a driver for the current boot without changing a partition or unlocking the bootloader. A full reboot clears loaded modules.
 
 ## Supported devices
 
-The app accepts S26 Ultra family models (`SM-S948…`, `SC-53G`, `SCG37`) with an `android16` / Linux 6.12 / 4 KB-page kernel. Kernel and model checks run before root starts. A matching kernel does not prove that a particular firmware remains vulnerable.
+Bundled DFRoot module KMIs: `android12-5.10`, `android13-5.10`, `android13-5.15`, `android14-5.15`, `android14-6.1`, `android15-6.6`, `android16-6.12`, and `android17-6.18`. The app checks the KMI and arm64 ABI before starting. A matching KMI does not establish that the firmware is vulnerable or that root will work.
 
-On a Japanese `SM-S948Q`, Android 17 build `S948QOPS1BZK6` with the November 5, 2026 security patch, KernelSU and KernelSU-Next both produced UID 0 and loaded SusFS 2.4.0. Other regional builds and the BakaSU, KowSU, and SukiSU Nova backends have not been tested on that phone.
+On S26 Ultra family models (`SM-S948…`, `SC-53G`, `SCG37`) with an `android16` / Linux 6.12 / 4 KB-page kernel, the app uses pinned backends and enables SusFS. Other devices use the installed manager's `libksud.so`, as upstream DFRoot does. The bundled SusFS payload is limited to S26 Ultra.
+
+On a Japanese `SM-S948Q`, Android 17 build `S948QOPS1BZK6` with the November 5, 2026 security patch, KernelSU and KernelSU-Next both produced UID 0 and loaded SusFS 2.4.0. Other models, regional builds, and the BakaSU, KowSU, and SukiSU Nova backends have not been tested in this fork.
 
 ## Install and use
 
 1. Install the APK from [Releases](https://github.com/ryuya0124/DFRoot/releases). An APK signed with a different certificate cannot update an existing DFRoot installation; save your settings before uninstalling an older copy.
-2. Install a compatible manager. Verified choices are [official KernelSU v3.3.2](https://github.com/tiann/KernelSU/releases/tag/v3.3.2) (manager code `32767`) and KernelSU-Next (`33763–33764`). The older Samsung KernelSU manager `32687` has a different UAPI. DFRoot checks installation and version both in the interface and immediately before root starts.
+2. Install a compatible manager. On S26 Ultra, verified choices are [official KernelSU v3.3.2](https://github.com/tiann/KernelSU/releases/tag/v3.3.2) (`32767`) and KernelSU-Next (`33763–33764`). The older Samsung KernelSU manager `32687` has a different UAPI for this pinned driver. On other devices, select a manager containing `libksud.so`. DFRoot checks the manager installation, version code, and daemon before root starts.
 3. Perform a **full reboot**, select the backend in DFRoot, and tap **Start temporary root**. Enable **Disable modules on launch** when trying a different backend for the first time.
-4. Confirm **Working** in the selected manager. To use SusFS, grant DFRoot superuser access there. SusFS defaults to on; its button is disabled once the live status check confirms it is active.
+4. Confirm **Working** in the selected manager. On S26 Ultra, grant DFRoot superuser access to use SusFS. SusFS defaults to on there; its button is disabled once the live status check confirms it is active.
 
 Switching an already loaded backend or kernel module requires a **full reboot**. A soft reboot does not replace it. See the [backend table](docs/GALAXY-BACKENDS.md) and [phone test record](docs/PHONE-TEST-2026-12-14.md).
 

@@ -2,6 +2,8 @@ package df.root;
 
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import org.junit.Test;
 
 public class BackendCatalogTest {
@@ -19,5 +21,18 @@ public class BackendCatalogTest {
 
     @Test public void installedNextManagerMatchesPinnedBackend() {
         assertTrue(BackendCatalog.compatibleVersion("com.rifsxd.ksunext", 33764));
+    }
+
+    @Test public void upstreamKmiImagesRemainAvailable() {
+        assertEquals("android12-5.10", KernelCompat.supportedKmi("5.10.220-android12-9"));
+        assertEquals("android13-5.10", KernelCompat.supportedKmi("5.10.220-android13-9"));
+        assertEquals("android13-5.15", KernelCompat.supportedKmi("5.15.191-android13-8"));
+        assertEquals("android14-5.15", KernelCompat.supportedKmi("5.15.191-android14-8"));
+        assertEquals("android14-6.1", KernelCompat.supportedKmi("6.1.100-android14-11"));
+        assertEquals("android15-6.6", KernelCompat.supportedKmi("6.6.89-android15-7"));
+        assertEquals("android16-6.12", KernelCompat.supportedKmi("6.12.30-android16-5-pd30ff70-abogki-4k"));
+        assertEquals("android17-6.18", KernelCompat.supportedKmi("6.18.5-android17-1"));
+        assertNull(KernelCompat.supportedKmi("6.1.100-android15-3"));
+        assertNull(KernelCompat.supportedKmi("6.12.30-android16x"));
     }
 }

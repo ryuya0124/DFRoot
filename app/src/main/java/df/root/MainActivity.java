@@ -156,7 +156,9 @@ public class MainActivity extends AppCompatActivity implements IReporter {
             if ((app.flags & ApplicationInfo.FLAG_SYSTEM) != 0) continue;
             if (app.packageName.equals("com.rifsxd.ksunext") ||
                     app.packageName.equals("me.weishu.kernelsu")) continue;
-            if (BackendCatalog.assetFor(app.packageName) == null) continue;
+            if (BackendCatalog.pinnedRoute()) {
+                if (BackendCatalog.assetFor(app.packageName) == null) continue;
+            } else if (!BackendCatalog.hasManagerDaemon(app)) continue;
             entries.add(new BackendEntry(app.packageName, pm.getApplicationLabel(app).toString()));
         }
         entries.sort((a, b) -> a.label.compareToIgnoreCase(b.label));
@@ -194,36 +196,45 @@ public class MainActivity extends AppCompatActivity implements IReporter {
         backendDropdown.setText(entry.label, false);
         BackendCatalog.ManagerStatus status = BackendCatalog.inspect(
                 getPackageManager(), entry.packageName);
-        String details = getString(R.string.backend_version, entry.label,
-                BackendCatalog.requiredUapi(entry.packageName)) + "\n";
+        boolean pinned = BackendCatalog.pinnedRoute();
+        String requirements = pinned ? BackendCatalog.supportedVersions(entry.packageName)
+                : getString(R.string.backend_generic_requirements);
+        String details = pinned ? getString(R.string.backend_version, entry.label,
+                BackendCatalog.requiredUapi(entry.packageName)) + "\n"
+                : getString(R.string.backend_generic_version, entry.label) + "\n";
         if (!status.installed)
-            details += getString(R.string.backend_missing,
-                    BackendCatalog.supportedVersions(entry.packageName));
+            details += getString(R.string.backend_missing, requirements);
         else if (!status.compatible)
             details += getString(R.string.backend_incompatible, status.versionName,
-                    status.versionCode, BackendCatalog.supportedVersions(entry.packageName));
+                    status.versionCode, requirements);
         else
             details += getString(R.string.backend_installed, status.versionName,
-                    status.versionCode) + "\n" + getString(R.string.backend_help);
+                    status.versionCode) + "\n" + getString(pinned ? R.string.backend_help
+                    : R.string.backend_generic_help);
         backendDetail.setText(details);
         if (btnRun != null) updateStatus();
     }
 
     private void updateStatus() {
         boolean active = new File("/dev/df").exists();
+        boolean supported = KernelCompat.supportedKmi(
+                System.getProperty("os.version", "")) != null &&
+                android.os.Build.SUPPORTED_ABIS.length > 0 &&
+                "arm64-v8a".equals(android.os.Build.SUPPORTED_ABIS[0]);
         statusValue.setText(running ? R.string.status_running :
                 active ? R.string.status_active : R.string.status_ready);
         statusDescription.setText(active ? R.string.status_description_active :
-                R.string.status_description_ready);
+                supported ? R.string.status_description_ready : R.string.status_unsupported);
         btnRun.setText(active ? R.string.root_active_button : R.string.launch_root);
-        btnRun.setEnabled(!running && !active && selectedPackage != null &&
+        btnRun.setEnabled(supported && !running && !active && selectedPackage != null &&
                 BackendCatalog.inspect(getPackageManager(), selectedPackage).compatible);
     }
 
     private void runExploit() {
         try {
             int rc = ExploitRunner.run(deContext, this);
-            if (rc == 0 && preferences.getBoolean("susfs_enabled", true)) {
+            if (rc == 0 && SusfsSupport.supported() &&
+                    preferences.getBoolean("susfs_enabled", true)) {
                 try { report(SusfsSupport.activate(this) + "\n"); }
                 catch (Exception e) { report(getString(R.string.result_susfs_error, e.getMessage()) + "\n"); }
             }

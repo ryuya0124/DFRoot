@@ -45,6 +45,8 @@ public class SettingsActivity extends AppCompatActivity {
         bind(prefs, "disable_modules", false,
                 R.id.disableModulesRow, R.id.disableModulesSwitch);
         bind(prefs, "susfs_enabled", true, R.id.susfsRow, R.id.susfsSwitch);
+        findViewById(R.id.susfsRow).setVisibility(
+                SusfsSupport.supported() ? View.VISIBLE : View.GONE);
     }
 
     @Override

@@ -1,16 +1,20 @@
 <resources>
-    <string name="app_name">DFRoot Galaxy</string>
-    <string name="home_title">Galaxy root</string>
-    <string name="home_subtitle">一時root · S26 Ultra</string>
+    <string name="app_name">DFRoot</string>
+    <string name="home_title">一時root</string>
+    <string name="home_subtitle">対応Androidカーネル</string>
     <string name="status_title">現在の起動</string>
     <string name="status_ready">起動準備完了</string>
     <string name="status_active">root稼働中</string>
     <string name="status_running">rootを起動中…</string>
     <string name="status_description_ready">バックエンドを選び、通常再起動後に起動してください。</string>
+    <string name="status_unsupported">このarm64カーネルのKMIに対応するDFRootモジュールがありません。</string>
     <string name="status_description_active">rootが動作しています。権限の許可はマネージャーで確認できます。</string>
     <string name="backend_title">rootバックエンド</string>
     <string name="backend_hint">マネージャーを選択</string>
     <string name="backend_help">インストール済みの版は同梱ドライバに対応しています。切り替えには通常再起動が必要です。</string>
+    <string name="backend_generic_version">%1$s · マネージャー内蔵デーモン</string>
+    <string name="backend_generic_requirements">libksud.soを含むマネージャー</string>
+    <string name="backend_generic_help">マネージャー自身のデーモンを使います。ドライバと端末の互換性は別途必要です。</string>
     <string name="backend_missing">未インストール · 対応バージョン: %1$s</string>
     <string name="backend_incompatible">インストール済み: %1$s (%2$d) · 対応バージョン: %3$s</string>
     <string name="backend_installed">インストール済み: %1$s (%2$d)</string>

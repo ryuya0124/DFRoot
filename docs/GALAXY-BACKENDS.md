@@ -1,4 +1,4 @@
-# Galaxy S26 Ultra backend branch
+# Galaxy S26 Ultra backends
 
 This branch starts from DFRoot `7a6513a` (v4.7 plus libbase fallback). It keeps
 DFRoot's DirtyFrag chain and adds five pinned Samsung-compatible daemon/driver
@@ -22,9 +22,9 @@ the backend projects and embedded kernel modules carry their respective
 upstream licenses. This fork includes the unchanged compiled artifacts with
 their source and hashes identified here.
 
-The selection is limited to Samsung S26 Ultra family models with an
-`android16` / Linux 6.12 / 4 KB kernel. Older manager-supplied daemon builds
-are not supported in this branch. The selector shows KernelSU and KernelSU-Next
+These pinned pairs are limited to Samsung S26 Ultra family models with an
+`android16` / Linux 6.12 / 4 KB kernel. Other devices use the installed manager's
+`libksud.so` through the original DFRoot route. The selector shows KernelSU and KernelSU-Next
 even if absent or incompatible, with their installed version and supported
 versions. It disables the launch action until the selected manager is
 compatible, and the runner rechecks immediately before invoking DirtyFrag.

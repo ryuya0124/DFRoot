@@ -244,8 +244,22 @@ extern uint32_t libcxx_ko_target_off;
 
 asm(
     ".section .rodata\n"
+    ".global dfroot_ko_12_5_10_start\n.global dfroot_ko_12_5_10_end\n"
+    "dfroot_ko_12_5_10_start:\n.incbin \"ko/dfroot-android12-5.10.ko\"\ndfroot_ko_12_5_10_end:\n"
+    ".global dfroot_ko_13_5_10_start\n.global dfroot_ko_13_5_10_end\n"
+    "dfroot_ko_13_5_10_start:\n.incbin \"ko/dfroot-android13-5.10.ko\"\ndfroot_ko_13_5_10_end:\n"
+    ".global dfroot_ko_13_5_15_start\n.global dfroot_ko_13_5_15_end\n"
+    "dfroot_ko_13_5_15_start:\n.incbin \"ko/dfroot-android13-5.15.ko\"\ndfroot_ko_13_5_15_end:\n"
+    ".global dfroot_ko_14_5_15_start\n.global dfroot_ko_14_5_15_end\n"
+    "dfroot_ko_14_5_15_start:\n.incbin \"ko/dfroot-android14-5.15.ko\"\ndfroot_ko_14_5_15_end:\n"
+    ".global dfroot_ko_14_6_1_start\n.global dfroot_ko_14_6_1_end\n"
+    "dfroot_ko_14_6_1_start:\n.incbin \"ko/dfroot-android14-6.1.ko\"\ndfroot_ko_14_6_1_end:\n"
+    ".global dfroot_ko_15_6_6_start\n.global dfroot_ko_15_6_6_end\n"
+    "dfroot_ko_15_6_6_start:\n.incbin \"ko/dfroot-android15-6.6.ko\"\ndfroot_ko_15_6_6_end:\n"
     ".global dfroot_ko_16_6_12_start\n.global dfroot_ko_16_6_12_end\n"
     "dfroot_ko_16_6_12_start:\n.incbin \"ko/dfroot-android16-6.12.ko\"\ndfroot_ko_16_6_12_end:\n"
+    ".global dfroot_ko_17_6_18_start\n.global dfroot_ko_17_6_18_end\n"
+    "dfroot_ko_17_6_18_start:\n.incbin \"ko/dfroot-android17-6.18.ko\"\ndfroot_ko_17_6_18_end:\n"
 );
 
 asm(
@@ -254,15 +268,36 @@ asm(
     "splice_helper_start:\n.incbin \"splicehelper\"\nsplice_helper_end:\n"
 );
 
+extern char dfroot_ko_12_5_10_start[], dfroot_ko_12_5_10_end[];
+extern char dfroot_ko_13_5_10_start[], dfroot_ko_13_5_10_end[];
+extern char dfroot_ko_13_5_15_start[], dfroot_ko_13_5_15_end[];
+extern char dfroot_ko_14_5_15_start[], dfroot_ko_14_5_15_end[];
+extern char dfroot_ko_14_6_1_start[],  dfroot_ko_14_6_1_end[];
+extern char dfroot_ko_15_6_6_start[],  dfroot_ko_15_6_6_end[];
 extern char dfroot_ko_16_6_12_start[], dfroot_ko_16_6_12_end[];
+extern char dfroot_ko_17_6_18_start[], dfroot_ko_17_6_18_end[];
 extern char splice_helper_start[], splice_helper_end[];
 
 struct KoImage { int android_release, kver_major, kver_minor; const char *start, *end; };
 
 static const struct KoImage *select_ko_image(int andr, int major, int minor) {
-    static const struct KoImage image =
-        {16, 6, 12, dfroot_ko_16_6_12_start, dfroot_ko_16_6_12_end};
-    return andr == 16 && major == 6 && minor == 12 ? &image : NULL;
+    static const struct KoImage imgs[] = {
+        {12, 5, 10, dfroot_ko_12_5_10_start, dfroot_ko_12_5_10_end},
+        {13, 5, 10, dfroot_ko_13_5_10_start, dfroot_ko_13_5_10_end},
+        {13, 5, 15, dfroot_ko_13_5_15_start, dfroot_ko_13_5_15_end},
+        {14, 5, 15, dfroot_ko_14_5_15_start, dfroot_ko_14_5_15_end},
+        {14, 6,  1, dfroot_ko_14_6_1_start,  dfroot_ko_14_6_1_end},
+        {15, 6,  6, dfroot_ko_15_6_6_start,  dfroot_ko_15_6_6_end},
+        {16, 6, 12, dfroot_ko_16_6_12_start, dfroot_ko_16_6_12_end},
+        {17, 6, 18, dfroot_ko_17_6_18_start, dfroot_ko_17_6_18_end},
+    };
+    const struct KoImage *fb = NULL;
+    for (size_t i = 0; i < sizeof(imgs)/sizeof(imgs[0]); i++) {
+        if (imgs[i].kver_major != major || imgs[i].kver_minor != minor) continue;
+        if (imgs[i].android_release == andr) return &imgs[i];
+        if (!fb) fb = &imgs[i];
+    }
+    return fb;
 }
 
 static int read_device_versions(int *andr, int *major, int *minor) {
