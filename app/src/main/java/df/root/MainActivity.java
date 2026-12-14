@@ -217,8 +217,7 @@ public class MainActivity extends AppCompatActivity implements IReporter {
 
     private void updateStatus() {
         boolean active = new File("/dev/df").exists();
-        boolean supported = KernelCompat.supportedKmi(
-                System.getProperty("os.version", "")) != null &&
+        boolean supported = ExploitRunner.deviceKmi() != null &&
                 android.os.Build.SUPPORTED_ABIS.length > 0 &&
                 "arm64-v8a".equals(android.os.Build.SUPPORTED_ABIS[0]);
         statusValue.setText(running ? R.string.status_running :

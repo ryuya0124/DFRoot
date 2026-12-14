@@ -34,5 +34,7 @@ public class BackendCatalogTest {
         assertEquals("android17-6.18", KernelCompat.supportedKmi("6.18.5-android17-1"));
         assertNull(KernelCompat.supportedKmi("6.1.100-android15-3"));
         assertNull(KernelCompat.supportedKmi("6.12.30-android16x"));
+        assertEquals("android15-6.6", KernelCompat.supportedKmi("6.6.89-custom", "15"));
+        assertNull(KernelCompat.supportedKmi("6.6.89-android16-custom", "15"));
     }
 }
