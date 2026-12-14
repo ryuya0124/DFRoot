@@ -4,12 +4,15 @@ import android.content.Context;
 import android.os.Build;
 
 import org.json.JSONObject;
+import org.json.JSONArray;
 
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.security.MessageDigest;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 /** Explicit, boot-local SusFS activation for the S26 Ultra / android16-6.12. */
@@ -69,6 +72,29 @@ final class SusfsSupport {
         return data;
     }
 
+    private static boolean active(JSONObject data) throws Exception {
+        if (!data.getBoolean("available")) return false;
+        JSONObject queries = data.getJSONObject("queries");
+        for (String key : new String[]{"version", "variant", "features"}) {
+            JSONObject query = queries.getJSONObject(key);
+            if (!query.getBoolean("terminated") || query.getLong("syscall") != 0 ||
+                    query.getInt("error") != 0) return false;
+        }
+        if (!data.getString("version").matches("v?2\\.\\d+\\.\\d+") ||
+                data.getString("variant").isEmpty()) return false;
+        JSONArray array = data.getJSONArray("features");
+        Set<String> features = new HashSet<>();
+        for (int i = 0; i < array.length(); i++) features.add(array.getString(i));
+        for (String required : new String[]{"CONFIG_KSU_SUSFS_SUS_PATH",
+                "CONFIG_KSU_SUSFS_SUS_MOUNT", "CONFIG_KSU_SUSFS_SUS_KSTAT",
+                "CONFIG_KSU_SUSFS_SPOOF_UNAME", "CONFIG_KSU_SUSFS_ENABLE_LOG",
+                "CONFIG_KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS",
+                "CONFIG_KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG",
+                "CONFIG_KSU_SUSFS_OPEN_REDIRECT", "CONFIG_KSU_SUSFS_SUS_MAP"})
+            if (!features.contains(required)) return false;
+        return true;
+    }
+
     static String activate(Context ctx) throws Exception {
         if (!supported()) throw new IllegalStateException("S26 Ultra android16/6.12/4k kernel required");
         File nativeDir = new File(ctx.getApplicationInfo().nativeLibraryDir);
@@ -82,7 +108,9 @@ final class SusfsSupport {
             if (line.matches("u:r:[A-Za-z0-9_]+:s0")) rootContext = line;
         if (rootContext == null) throw new IllegalStateException("Root SELinux context unavailable");
         JSONObject before = status(ctx, statusTool);
-        if (before.getBoolean("available")) return "SusFS is already loaded: " + before;
+        if (active(before)) return "SusFS is already active: " + before;
+        if (before.getBoolean("available"))
+            throw new IllegalStateException("SusFS is partially active; refusing another load: " + before);
         JSONObject queries = before.getJSONObject("queries");
         for (String key : new String[]{"version", "variant", "features"}) {
             JSONObject query = queries.getJSONObject(key);
@@ -103,7 +131,7 @@ final class SusfsSupport {
                 " su_ctx=" + rootContext + " or_su_ctx=" + rootContext + " avc_su_ctx=" + rootContext;
         Reply load = rootCommand(ctx, command, 60);
         JSONObject after = status(ctx, statusTool);
-        if (load.exit != 0 || !after.getBoolean("available"))
+        if (load.exit != 0 || !active(after))
             throw new IllegalStateException("SusFS did not activate; loader exit=" + load.exit +
                     " output=" + load.output + " status=" + after);
         return "SusFS loader exit=" + load.exit + "\n" + load.output + "\nStatus: " + after;
