@@ -49,6 +49,13 @@ profiles are left untouched. KernelSU-Next 33763–33764 is accepted for the
 bundled Next driver. Unknown future manager versions must be reviewed before
 they are added to this allowlist.
 
+The tagged KernelSU-Next v3.4.2 manager 33355 (including the official spoofed
+APK) returns manager UAPI 5. The pinned Galaxy driver 33763 uses UAPI 7, so
+33355 is detected but rejected for this route. The official CI manager 33764
+and its spoofed artifact return UAPI 7; the latter is identified by version
+and the upstream signing certificate, then passed to `ksud` using its actual
+package name. The spoofed CI pairing has not been exercised on the phone.
+
 The recovery button and module recovery switch write
 `/data/adb/modules/<id>/disable` on each real
 module directory. It does not move or delete a module. Existing `disable`

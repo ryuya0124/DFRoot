@@ -10,6 +10,7 @@
     <string name="status_unsupported">このarm64カーネルのKMIに対応するDFRootモジュールがありません。</string>
     <string name="status_description_active">rootが動作しています。権限の許可はマネージャーで確認できます。</string>
     <string name="backend_title">rootバックエンド</string>
+    <string name="backend_spoofed_label">KernelSU-Next（spoofed版）</string>
     <string name="backend_hint">マネージャーを選択</string>
     <string name="backend_help">インストール済みの版は同梱ドライバに対応しています。切り替えには通常再起動が必要です。</string>
     <string name="backend_generic_version">%1$s · マネージャー内蔵デーモン</string>

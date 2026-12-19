@@ -2,24 +2,36 @@ package df.root;
 
 import android.content.pm.PackageManager;
 import android.content.pm.PackageInfo;
+import android.content.pm.Signature;
+import android.content.pm.SigningInfo;
 import android.os.Build;
 import java.io.File;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 
 
 /** Pinned Galaxy pairs, with upstream manager-supplied daemons on other KMIs. */
 final class BackendCatalog {
     private BackendCatalog() {}
+    private static final String NEXT_PACKAGE = "com.rifsxd.ksunext";
+    private static final String NEXT_SIGNER_SHA256 =
+            "79e590113c4c4c0c222978e413a5faa801666957b1212a328e46c00c69821bf7";
 
     static final class ManagerStatus {
         final boolean installed;
         final boolean compatible;
         final long versionCode;
         final String versionName;
-        ManagerStatus(boolean installed, boolean compatible, long versionCode, String versionName) {
+        final String backendPackage;
+        final boolean spoofed;
+        ManagerStatus(boolean installed, boolean compatible, long versionCode,
+                      String versionName, String backendPackage, boolean spoofed) {
             this.installed = installed;
             this.compatible = compatible;
             this.versionCode = versionCode;
             this.versionName = versionName;
+            this.backendPackage = backendPackage;
+            this.spoofed = spoofed;
         }
     }
 
@@ -78,7 +90,7 @@ final class BackendCatalog {
     static String supportedVersions(String packageName) {
         switch (packageName) {
             case "me.weishu.kernelsu": return "32767 / 32772";
-            case "com.rifsxd.ksunext": return "33763–33764";
+            case "com.rifsxd.ksunext": return "33763–33764 (manager UAPI 7)";
             default: return requiredManagerVersion(packageName) + "+";
         }
     }
@@ -94,17 +106,58 @@ final class BackendCatalog {
         }
     }
 
+    static boolean compatibleSpoofedNextVersion(long version) {
+        return version == 33763 || version == 33764;
+    }
+
     static ManagerStatus inspect(PackageManager pm, String packageName) {
         try {
             PackageInfo app = pm.getPackageInfo(packageName, 0);
             long version = app.getLongVersionCode();
+            if (!NEXT_PACKAGE.equals(packageName) && app.versionName != null
+                    && app.versionName.endsWith("-spoofed")
+                    && (version == 33355 || version == 33763 || version == 33764)) {
+                app = pm.getPackageInfo(packageName,
+                        PackageManager.GET_SIGNING_CERTIFICATES);
+            }
+            boolean spoofed = !NEXT_PACKAGE.equals(packageName) && isSpoofedNext(app);
+            String backend = spoofed ? NEXT_PACKAGE : assetFor(packageName) != null
+                    ? packageName : null;
+            // The tagged v3.4.2 spoofed APK (33355) reports manager UAPI 5.
+            // This Galaxy's pinned Next driver requires UAPI 7 (CI 33763).
             boolean compatible = pinnedRoute()
-                    ? assetFor(packageName) != null && compatibleVersion(packageName, version)
+                    ? (spoofed && compatibleSpoofedNextVersion(version))
+                            || (backend != null && !spoofed
+                                    && compatibleVersion(backend, version))
                     : version > 0 && hasManagerDaemon(pm.getApplicationInfo(packageName, 0));
             return new ManagerStatus(true, compatible, version,
-                    app.versionName == null ? "" : app.versionName);
+                    app.versionName == null ? "" : app.versionName, backend, spoofed);
         } catch (PackageManager.NameNotFoundException e) {
-            return new ManagerStatus(false, false, 0, "");
+            return new ManagerStatus(false, false, 0, "", null, false);
+        }
+    }
+
+    private static boolean isSpoofedNext(PackageInfo app) {
+        String name = app.versionName;
+        long code = app.getLongVersionCode();
+        if (name == null || !name.endsWith("-spoofed")) return false;
+        boolean reviewedRelease = code == 33355 && name.equals("v3.4.2-spoofed");
+        boolean reviewedCi = (code == 33763 || code == 33764)
+                && name.startsWith("v3.4.2-");
+        if (!reviewedRelease && !reviewedCi) return false;
+        SigningInfo signing = app.signingInfo;
+        if (signing == null || signing.hasMultipleSigners()) return false;
+        Signature[] signers = signing.getApkContentsSigners();
+        if (signers == null || signers.length != 1) return false;
+        try {
+            byte[] hash = MessageDigest.getInstance("SHA-256")
+                    .digest(signers[0].toByteArray());
+            StringBuilder hex = new StringBuilder(hash.length * 2);
+            for (byte b : hash) hex.append(String.format(java.util.Locale.ROOT,
+                    "%02x", b & 0xff));
+            return NEXT_SIGNER_SHA256.equals(hex.toString());
+        } catch (NoSuchAlgorithmException impossible) {
+            throw new IllegalStateException(impossible);
         }
     }
 

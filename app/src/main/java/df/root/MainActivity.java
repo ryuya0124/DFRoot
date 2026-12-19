@@ -157,7 +157,13 @@ public class MainActivity extends AppCompatActivity implements IReporter {
             if (app.packageName.equals("com.rifsxd.ksunext") ||
                     app.packageName.equals("me.weishu.kernelsu")) continue;
             if (BackendCatalog.pinnedRoute()) {
-                if (BackendCatalog.assetFor(app.packageName) == null) continue;
+                BackendCatalog.ManagerStatus status =
+                        BackendCatalog.inspect(pm, app.packageName);
+                if (!status.compatible && !status.spoofed) continue;
+                entries.add(new BackendEntry(app.packageName,
+                        status.spoofed ? getString(R.string.backend_spoofed_label)
+                                : pm.getApplicationLabel(app).toString()));
+                continue;
             } else if (!BackendCatalog.hasManagerDaemon(app)) continue;
             entries.add(new BackendEntry(app.packageName, pm.getApplicationLabel(app).toString()));
         }
@@ -179,8 +185,17 @@ public class MainActivity extends AppCompatActivity implements IReporter {
         for (BackendEntry entry : entries) {
             if (entry.packageName.equals(saved)) { current = entry; break; }
         }
-        if (current == null && !entries.isEmpty()) {
-            current = entries.get(0);
+        if (current == null || !BackendCatalog.inspect(pm, current.packageName).compatible) {
+            current = null;
+            for (BackendEntry entry : entries) {
+                if (BackendCatalog.inspect(pm, entry.packageName).compatible) {
+                    current = entry;
+                    break;
+                }
+            }
+            if (current == null && !entries.isEmpty()) current = entries.get(0);
+        }
+        if (current != null && !current.packageName.equals(saved)) {
             preferences.edit().putString(ExploitRunner.PREF_SU_MANAGER, current.packageName).apply();
         }
         if (current != null) selectBackend(current);
@@ -197,10 +212,12 @@ public class MainActivity extends AppCompatActivity implements IReporter {
         BackendCatalog.ManagerStatus status = BackendCatalog.inspect(
                 getPackageManager(), entry.packageName);
         boolean pinned = BackendCatalog.pinnedRoute();
-        String requirements = pinned ? BackendCatalog.supportedVersions(entry.packageName)
+        String requirements = pinned ? BackendCatalog.supportedVersions(
+                status.backendPackage == null ? entry.packageName : status.backendPackage)
                 : getString(R.string.backend_generic_requirements);
         String details = pinned ? getString(R.string.backend_version, entry.label,
-                BackendCatalog.requiredUapi(entry.packageName)) + "\n"
+                BackendCatalog.requiredUapi(status.backendPackage == null
+                        ? entry.packageName : status.backendPackage)) + "\n"
                 : getString(R.string.backend_generic_version, entry.label) + "\n";
         if (!status.installed)
             details += getString(R.string.backend_missing, requirements);

@@ -16,7 +16,7 @@
 ## インストールと起動
 
 1. [Releases](https://github.com/ryuya0124/DFRoot/releases)からAPKを入れます。既存のDFRootと**署名が異なる場合は上書きできません**。アンインストール前に設定を控えてください。
-2. 対応するマネージャーを入れます。S26 Ultra で確認済みなのは[公式KernelSU v3.3.2](https://github.com/tiann/KernelSU/releases/tag/v3.3.2)（`32767`）またはKernelSU-Next（`33763–33764`）です。Samsung版KernelSU `32687`はこの専用ドライバとUAPIが異なります。他機種では `libksud.so` を含む管理アプリを選びます。アプリは起動前に管理アプリの有無・版番号・デーモンの有無を確認します。
+2. 対応するマネージャーを入れます。S26 Ultra で確認済みなのは[公式KernelSU v3.3.2](https://github.com/tiann/KernelSU/releases/tag/v3.3.2)（`32767`）またはKernelSU-NextのCI版（`33763–33764`、UAPI 7）です。CI版のspoofed APKもランダムなパッケージ名を署名で識別できますが、この組み合わせのroot起動は未実機検証です。公式リリースv3.4.2（`33355`）の管理アプリはUAPI 5のため、この固定ドライバでは起動前に拒否します。Samsung版KernelSU `32687`もUAPIが異なります。他機種では `libksud.so` を含む管理アプリを選びます。アプリは起動前に管理アプリの有無・版番号・デーモンの有無を確認します。
 3. **通常再起動**してからDFRootを開き、バックエンドを選んで「一時rootを起動」を押します。初めて別のバックエンドを試すときは、設定の「起動時にモジュールを無効化」をオンにしてください。
 4. マネージャーで「動作中」を確認します。S26 Ultra でSusFSを使う場合は、マネージャーでDFRootにroot権限を許可してください。SusFSは初期設定でオンで、有効な状態ではボタンがグレーアウトします。
 

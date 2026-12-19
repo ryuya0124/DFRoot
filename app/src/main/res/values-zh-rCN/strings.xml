@@ -10,6 +10,7 @@
     <string name="status_unsupported">没有匹配此 arm64 内核 KMI 的 DFRoot 模块。</string>
     <string name="status_description_active">Root 已运行。请在管理器中查看授权。</string>
     <string name="backend_title">Root 后端</string>
+    <string name="backend_spoofed_label">KernelSU-Next（伪装版）</string>
     <string name="backend_hint">选择管理器</string>
     <string name="backend_help">已安装版本与内置驱动兼容。切换后端需要完整重启。</string>
     <string name="backend_generic_version">%1$s · 管理器内置守护进程</string>

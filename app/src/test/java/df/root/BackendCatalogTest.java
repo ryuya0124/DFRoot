@@ -23,6 +23,11 @@ public class BackendCatalogTest {
         assertTrue(BackendCatalog.compatibleVersion("com.rifsxd.ksunext", 33764));
     }
 
+    @Test public void taggedNextSpoofedUapi5CannotUsePinnedUapi7Backend() {
+        assertFalse(BackendCatalog.compatibleSpoofedNextVersion(33355));
+        assertTrue(BackendCatalog.compatibleSpoofedNextVersion(33764));
+    }
+
     @Test public void upstreamKmiImagesRemainAvailable() {
         assertEquals("android12-5.10", KernelCompat.supportedKmi("5.10.220-android12-9"));
         assertEquals("android13-5.10", KernelCompat.supportedKmi("5.10.220-android13-9"));

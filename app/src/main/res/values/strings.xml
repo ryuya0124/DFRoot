@@ -10,6 +10,7 @@
     <string name="status_unsupported">No bundled DFRoot module matches this arm64 kernel KMI.</string>
     <string name="status_description_active">The root session is running. Check your manager for grants.</string>
     <string name="backend_title">Root backend</string>
+    <string name="backend_spoofed_label">KernelSU-Next (spoofed)</string>
     <string name="backend_hint">Choose a manager</string>
     <string name="backend_help">The installed version matches this bundled driver. Switching backends requires a full reboot.</string>
     <string name="backend_generic_version">%1$s · manager daemon</string>
