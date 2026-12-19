@@ -43,6 +43,7 @@ public class MainActivity extends AppCompatActivity implements IReporter {
     private SharedPreferences preferences;
     private String selectedPackage;
     private boolean running;
+    private boolean mediaCacheRunning;
     private boolean logStarted;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Executor worker = Executors.newSingleThreadExecutor();
@@ -60,6 +61,14 @@ public class MainActivity extends AppCompatActivity implements IReporter {
     public void report(String message) {
         Log.i(TAG, message.trim());
         main.post(() -> {
+            if (message.contains("bootstrap: caching stock /data/media labels")) {
+                mediaCacheRunning = true;
+                updateStatus();
+            } else if (message.contains("bootstrap: /data/media sehash cached") ||
+                    message.contains("bootstrap: WARNING - media cache skipped or failed")) {
+                mediaCacheRunning = false;
+                updateStatus();
+            }
             if (!logStarted) {
                 outputView.setText("");
                 logStarted = true;
@@ -150,8 +159,23 @@ public class MainActivity extends AppCompatActivity implements IReporter {
     private void configureBackends() {
         PackageManager pm = getPackageManager();
         List<BackendEntry> entries = new ArrayList<>();
-        entries.add(new BackendEntry("com.rifsxd.ksunext", "KernelSU-Next"));
-        entries.add(new BackendEntry("me.weishu.kernelsu", "KernelSU"));
+        boolean pinned = BackendCatalog.pinnedRoute();
+        BackendCatalog.ManagerStatus next =
+                BackendCatalog.inspect(pm, "com.rifsxd.ksunext");
+        BackendCatalog.ManagerStatus official =
+                BackendCatalog.inspect(pm, "me.weishu.kernelsu");
+        if (!pinned || next.installed)
+            entries.add(new BackendEntry("com.rifsxd.ksunext",
+                    pinned && next.compatible
+                            ? getString(R.string.backend_version, "KernelSU-Next",
+                                    BackendCatalog.requiredUapi(next.backendPackage))
+                            : "KernelSU-Next"));
+        if (!pinned || official.installed)
+            entries.add(new BackendEntry("me.weishu.kernelsu",
+                    pinned && official.compatible
+                            ? getString(R.string.backend_version, "KernelSU",
+                                    BackendCatalog.requiredUapi(official.backendPackage))
+                            : "KernelSU"));
         for (ApplicationInfo app : pm.getInstalledApplications(0)) {
             if ((app.flags & ApplicationInfo.FLAG_SYSTEM) != 0) continue;
             if (app.packageName.equals("com.rifsxd.ksunext") ||
@@ -160,9 +184,12 @@ public class MainActivity extends AppCompatActivity implements IReporter {
                 BackendCatalog.ManagerStatus status =
                         BackendCatalog.inspect(pm, app.packageName);
                 if (!status.compatible && !status.spoofed) continue;
-                entries.add(new BackendEntry(app.packageName,
-                        status.spoofed ? getString(R.string.backend_spoofed_label)
-                                : pm.getApplicationLabel(app).toString()));
+                String label = status.spoofed ? getString(R.string.backend_spoofed_label)
+                        : pm.getApplicationLabel(app).toString();
+                if (status.compatible)
+                    label = getString(R.string.backend_version, label,
+                            BackendCatalog.requiredUapi(status.backendPackage));
+                entries.add(new BackendEntry(app.packageName, label));
                 continue;
             } else if (!BackendCatalog.hasManagerDaemon(app)) continue;
             entries.add(new BackendEntry(app.packageName, pm.getApplicationLabel(app).toString()));
@@ -215,9 +242,7 @@ public class MainActivity extends AppCompatActivity implements IReporter {
         String requirements = pinned ? BackendCatalog.supportedVersions(
                 status.backendPackage == null ? entry.packageName : status.backendPackage)
                 : getString(R.string.backend_generic_requirements);
-        String details = pinned ? getString(R.string.backend_version, entry.label,
-                BackendCatalog.requiredUapi(status.backendPackage == null
-                        ? entry.packageName : status.backendPackage)) + "\n"
+        String details = pinned ? entry.label + "\n"
                 : getString(R.string.backend_generic_version, entry.label) + "\n";
         if (!status.installed)
             details += getString(R.string.backend_missing, requirements);
@@ -239,7 +264,8 @@ public class MainActivity extends AppCompatActivity implements IReporter {
                 "arm64-v8a".equals(android.os.Build.SUPPORTED_ABIS[0]);
         statusValue.setText(running ? R.string.status_running :
                 active ? R.string.status_active : R.string.status_ready);
-        statusDescription.setText(active ? R.string.status_description_active :
+        statusDescription.setText(mediaCacheRunning ? R.string.media_cache_processing :
+                active ? R.string.status_description_active :
                 supported ? R.string.status_description_ready : R.string.status_unsupported);
         btnRun.setText(active ? R.string.root_active_button : R.string.launch_root);
         btnRun.setEnabled(supported && !running && !active && selectedPackage != null &&

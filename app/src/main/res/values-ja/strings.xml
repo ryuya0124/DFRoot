@@ -6,6 +6,7 @@
     <string name="status_ready">起動準備完了</string>
     <string name="status_active">root稼働中</string>
     <string name="status_running">rootを起動中…</string>
+    <string name="media_cache_processing">モジュールの読込み前にメディアのSELinuxキャッシュを更新中です。初回は約1分かかることがあります…</string>
     <string name="status_description_ready">バックエンドを選び、通常再起動後に起動してください。</string>
     <string name="status_unsupported">このarm64カーネルのKMIに対応するDFRootモジュールがありません。</string>
     <string name="status_description_active">rootが動作しています。権限の許可はマネージャーで確認できます。</string>

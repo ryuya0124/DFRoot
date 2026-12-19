@@ -5,6 +5,7 @@
 #include <string.h>
 #include <sys/ioctl.h>
 #include <sys/stat.h>
+#include <sys/xattr.h>
 #include <sys/wait.h>
 #include <sys/utsname.h>
 #include <unistd.h>
@@ -202,6 +203,83 @@ static void touch(const char *path)
         close(fd);
 }
 
+/* The next unrooted boot computes security.sehash from the stock SELinux
+ * file_contexts. Never seed that cache after a module has mounted a different
+ * context file. This runs before ksud late-load and therefore before KSU's
+ * module mounts. A mount or module we cannot account for makes us skip it. */
+static int stock_file_contexts_visible(void)
+{
+    FILE *f = fopen("/proc/modules", "r");
+    if (!f) return 0;
+    char line[4096];
+    int safe = 1;
+    while (fgets(line, sizeof(line), f)) {
+        if (!strncmp(line, "kernelsu ", 9) ||
+            !strncmp(line, "susfs", 5)) {
+            safe = 0;
+            break;
+        }
+    }
+    if (ferror(f)) safe = 0;
+    fclose(f);
+    if (!safe) return 0;
+
+    f = fopen("/proc/self/mountinfo", "r");
+    if (!f) return 0;
+    static const char *const context_dirs[] = {
+        "/system/etc/selinux", "/system_ext/etc/selinux",
+        "/product/etc/selinux", "/vendor/etc/selinux",
+        "/odm/etc/selinux"
+    };
+    while (fgets(line, sizeof(line), f)) {
+        char *save = NULL;
+        char *field = strtok_r(line, " ", &save);
+        for (int i = 1; field && i < 5; i++)
+            field = strtok_r(NULL, " ", &save);
+        if (!field) { safe = 0; break; }
+        for (size_t i = 0; i < sizeof(context_dirs)/sizeof(context_dirs[0]); i++) {
+            size_t n = strlen(context_dirs[i]);
+            if (!strncmp(field, context_dirs[i], n) &&
+                (field[n] == '\0' || field[n] == '/')) safe = 0;
+        }
+        if (strstr(save ? save : "", " - overlay ")) safe = 0;
+        if (!safe) break;
+    }
+    if (ferror(f)) safe = 0;
+    fclose(f);
+    return safe;
+}
+
+/* Android's restorecon compares sehash before traversing the subtree. Do not
+ * keep an app-side success marker: setxattr errors can leave a stale digest. */
+static int cache_media_contexts(void)
+{
+    struct stat st;
+    if (lstat("/data/media", &st) || !S_ISDIR(st.st_mode) ||
+        !stock_file_contexts_visible()) return -1;
+    char *argv[] = { "/system/bin/restorecon", "-R", "/data/media", NULL };
+    pid_t pid = fork();
+    if (pid < 0) return -1;
+    if (pid == 0) {
+        execv(argv[0], argv);
+        _exit(127);
+    }
+    int status = 0;
+    for (int tick = 0; ; tick++) {
+        pid_t done = waitpid(pid, &status, WNOHANG);
+        if (done == pid) break;
+        if (done < 0) return -1;
+        if (tick == 5) touch("/dev/dfm7");
+        usleep(100000);
+    }
+    if (!WIFEXITED(status) || WEXITSTATUS(status)) return -1;
+    /* restorecon can return success even when a sehash setxattr failed. */
+    unsigned char digest[20];
+    if (getxattr("/data/media", "security.sehash", digest,
+                 sizeof(digest)) != sizeof(digest)) return -1;
+    return 0;
+}
+
 /* Mark every installed module disabled before ksud runs. A broken module
  * otherwise loads on the next boot and bootloops the device. */
 static int disable_modules(void)
@@ -265,6 +343,9 @@ int main(void)
         touch("/dev/dfme2");
         return 1;
     }
+    int media_cache = cache_media_contexts();
+    if (media_cache == 0) touch("/dev/dfm8");
+    else touch("/dev/dfmw2");
     int pinned_backend = access(PINNED_BACKEND, F_OK) == 0;
     touch("/dev/dfm5");
     char *argv_galaxy[] = { KSUD_STAGE, "late-load", "--allow-shell", "--kmi",

@@ -1,0 +1,35 @@
+--- a/userspace/ksud/src/late_load.rs
++++ b/userspace/ksud/src/late_load.rs
+@@ -1,6 +1,5 @@
+ use anyhow::{Context, Result};
+ use log::{info, warn};
+-use rustix::cstr;
+ use std::time::Instant;
+ 
+ use crate::module::{ScriptWait, handle_updated_modules, prune_modules};
+@@ -35,7 +34,7 @@
+     );
+ }
+ 
+-pub fn run(_package_name: &String, kmi: Option<String>, allow_shell: bool) -> Result<()> {
++pub fn run(package_name: &String, kmi: Option<String>, allow_shell: bool) -> Result<()> {
+     info!("late-load command triggered!");
+     dump_process_info("late-load start");
+ 
+@@ -64,11 +63,13 @@
+         info!("Loading kernelsu.ko for KMI {kmi}...");
+         // bundled flag is meaningless in jailbreak mode since we can't flash boot to update it.
+         let params = if allow_shell {
+-            cstr!("allow_shell=1")
++            format!("allow_shell=1 manager_pkg={package_name}")
+         } else {
+-            cstr!("")
++            format!("manager_pkg={package_name}")
+         };
+-        ksuinit::load_module(&ko_data, params).context("Failed to load kernelsu.ko")?;
++        let params = std::ffi::CString::new(params)
++            .context("Invalid manager package name")?;
++        ksuinit::load_module(&ko_data, &params).context("Failed to load kernelsu.ko")?;
+         info!("kernelsu.ko loaded successfully!");
+         dump_process_info("after load_module");
+     }

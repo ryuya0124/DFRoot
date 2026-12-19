@@ -6,6 +6,7 @@
     <string name="status_ready">시작 준비 완료</string>
     <string name="status_active">루트 실행 중</string>
     <string name="status_running">루트 시작 중…</string>
+    <string name="media_cache_processing">모듈을 불러오기 전에 미디어 SELinux 캐시를 갱신하는 중입니다. 처음에는 약 1분 걸릴 수 있습니다…</string>
     <string name="status_description_ready">백엔드를 선택하고 완전히 재부팅한 후 시작하세요.</string>
     <string name="status_unsupported">이 arm64 커널 KMI에 맞는 DFRoot 모듈이 없습니다.</string>
     <string name="status_description_active">루트가 실행 중입니다. 권한은 관리자 앱에서 확인하세요.</string>

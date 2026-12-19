@@ -23,9 +23,14 @@ public class BackendCatalogTest {
         assertTrue(BackendCatalog.compatibleVersion("com.rifsxd.ksunext", 33764));
     }
 
-    @Test public void taggedNextSpoofedUapi5CannotUsePinnedUapi7Backend() {
-        assertFalse(BackendCatalog.compatibleSpoofedNextVersion(33355));
+    @Test public void nextManagersSelectMatchingUapi() {
+        assertTrue(BackendCatalog.compatibleSpoofedNextVersion(33355));
         assertTrue(BackendCatalog.compatibleSpoofedNextVersion(33764));
+        assertTrue(BackendCatalog.compatibleVersion("com.rifsxd.ksunext#uapi5", 33355));
+        assertFalse(BackendCatalog.compatibleVersion("com.rifsxd.ksunext#uapi5", 33764));
+        assertFalse(BackendCatalog.compatibleVersion("com.rifsxd.ksunext", 33355));
+        assertEquals(5, BackendCatalog.requiredUapi("com.rifsxd.ksunext#uapi5"));
+        assertEquals(7, BackendCatalog.requiredUapi("com.rifsxd.ksunext"));
     }
 
     @Test public void upstreamKmiImagesRemainAvailable() {

@@ -14,6 +14,7 @@ import java.security.NoSuchAlgorithmException;
 final class BackendCatalog {
     private BackendCatalog() {}
     private static final String NEXT_PACKAGE = "com.rifsxd.ksunext";
+    private static final String NEXT_UAPI5 = "com.rifsxd.ksunext#uapi5";
     private static final String NEXT_SIGNER_SHA256 =
             "79e590113c4c4c0c222978e413a5faa801666957b1212a328e46c00c69821bf7";
 
@@ -47,6 +48,7 @@ final class BackendCatalog {
         switch (packageName) {
             case "me.weishu.kernelsu": return "backends/kernelsu.ksud";
             case "com.rifsxd.ksunext": return "backends/kernelsu-next.ksud";
+            case NEXT_UAPI5: return "backends/kernelsu-next-uapi5.ksud";
             case "org.bakasu.bakasu": return "backends/resukisu.ksud";
             case "com.kowx712.supermanager": return "backends/kowsu.ksud";
             case "com.sukisu.nova": return "backends/sukisu.ksud";
@@ -57,7 +59,8 @@ final class BackendCatalog {
     static String daemonSha256(String packageName) {
         switch (packageName) {
             case "me.weishu.kernelsu": return "ab76887f0e45cf68ed886897950493fad6a131693820eec55f6c58ebc355fe95";
-            case "com.rifsxd.ksunext": return "fa15ff4226cf972396810f7d2d949c817b9dc459e2cf12793cc7a161c0f58c59";
+            case "com.rifsxd.ksunext": return "ba2b3e8ba56911ee1a93c695fd95695d70502ec5b8af325c146de4d10909f74e";
+            case NEXT_UAPI5: return "a0e33f2a6f0710781f40925f3d2fdb16f5e515523242a96c41cd8aca95224425";
             case "org.bakasu.bakasu": return "6c8a29e28d1826323580995c49d617579fcf18a99e072b99c9006404645a0698";
             case "com.kowx712.supermanager": return "0983ceea1ae3f7bf69be10919eba8db10e5e72433acbf56275c69df45f25f9a1";
             case "com.sukisu.nova": return "729cd0bf26df94b45313d851194df7d82086ff8fd3f68b9f9a985500fe12e54f";
@@ -76,6 +79,7 @@ final class BackendCatalog {
         switch (packageName) {
             case "me.weishu.kernelsu": return 32767;
             case "com.rifsxd.ksunext": return 33763;
+            case NEXT_UAPI5: return 33355;
             case "org.bakasu.bakasu": return 35308;
             case "com.kowx712.supermanager": return 32797;
             case "com.sukisu.nova": return 35189;
@@ -84,13 +88,15 @@ final class BackendCatalog {
     }
 
     static int requiredUapi(String packageName) {
+        if (packageName.equals(NEXT_UAPI5)) return 5;
         return packageName.equals("org.bakasu.bakasu") ? 6 : 7;
     }
 
     static String supportedVersions(String packageName) {
         switch (packageName) {
             case "me.weishu.kernelsu": return "32767 / 32772";
-            case "com.rifsxd.ksunext": return "33763–33764 (manager UAPI 7)";
+            case "com.rifsxd.ksunext": return "33355 (UAPI 5) / 33763–33764 (UAPI 7)";
+            case NEXT_UAPI5: return "33355 (manager UAPI 5)";
             default: return requiredManagerVersion(packageName) + "+";
         }
     }
@@ -101,13 +107,14 @@ final class BackendCatalog {
             // 32772 is the matching official CI manager; older Samsung builds use UAPI 5.
             case "me.weishu.kernelsu": return version == 32767 || version == 32772;
             case "com.rifsxd.ksunext": return version >= 33763 && version <= 33764;
+            case NEXT_UAPI5: return version == 33355;
             default: return assetFor(packageName) != null &&
                     version >= requiredManagerVersion(packageName);
         }
     }
 
     static boolean compatibleSpoofedNextVersion(long version) {
-        return version == 33763 || version == 33764;
+        return version == 33355 || version == 33763 || version == 33764;
     }
 
     static ManagerStatus inspect(PackageManager pm, String packageName) {
@@ -121,14 +128,11 @@ final class BackendCatalog {
                         PackageManager.GET_SIGNING_CERTIFICATES);
             }
             boolean spoofed = !NEXT_PACKAGE.equals(packageName) && isSpoofedNext(app);
-            String backend = spoofed ? NEXT_PACKAGE : assetFor(packageName) != null
-                    ? packageName : null;
-            // The tagged v3.4.2 spoofed APK (33355) reports manager UAPI 5.
-            // This Galaxy's pinned Next driver requires UAPI 7 (CI 33763).
+            String backend = spoofed || NEXT_PACKAGE.equals(packageName)
+                    ? (version == 33355 ? NEXT_UAPI5 : NEXT_PACKAGE)
+                    : assetFor(packageName) != null ? packageName : null;
             boolean compatible = pinnedRoute()
-                    ? (spoofed && compatibleSpoofedNextVersion(version))
-                            || (backend != null && !spoofed
-                                    && compatibleVersion(backend, version))
+                    ? backend != null && compatibleVersion(backend, version)
                     : version > 0 && hasManagerDaemon(pm.getApplicationInfo(packageName, 0));
             return new ManagerStatus(true, compatible, version,
                     app.versionName == null ? "" : app.versionName, backend, spoofed);

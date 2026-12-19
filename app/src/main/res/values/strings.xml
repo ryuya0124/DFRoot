@@ -6,6 +6,7 @@
     <string name="status_ready">Ready to start</string>
     <string name="status_active">Root session active</string>
     <string name="status_running">Starting root…</string>
+    <string name="media_cache_processing">Updating media SELinux cache before modules load. This may take about a minute the first time…</string>
     <string name="status_description_ready">Choose a backend and start from a full reboot.</string>
     <string name="status_unsupported">No bundled DFRoot module matches this arm64 kernel KMI.</string>
     <string name="status_description_active">The root session is running. Check your manager for grants.</string>

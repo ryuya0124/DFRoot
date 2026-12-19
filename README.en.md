@@ -15,11 +15,15 @@ On a Japanese `SM-S948Q`, Android 17 build `S948QOPS1BZK6` with the November 5, 
 ## Install and use
 
 1. Install the APK from [Releases](https://github.com/ryuya0124/DFRoot/releases). An APK signed with a different certificate cannot update an existing DFRoot installation; save your settings before uninstalling an older copy.
-2. Install a compatible manager. On S26 Ultra, verified choices are [official KernelSU v3.3.2](https://github.com/tiann/KernelSU/releases/tag/v3.3.2) (`32767`) and KernelSU-Next CI builds (`33763–33764`, UAPI 7). A spoofed CI manager is identified by its signing certificate despite its randomized package name, but root startup with that build has not been tested on the phone. The tagged KernelSU-Next v3.4.2 manager (`33355`) has UAPI 5 and is rejected before launch with this pinned driver. The older Samsung KernelSU manager `32687` also has a different UAPI. On other devices, select a manager containing `libksud.so`. DFRoot checks the manager installation, version code, and daemon before root starts.
+2. Install a compatible manager. On S26 Ultra, choose [official KernelSU v3.3.2](https://github.com/tiann/KernelSU/releases/tag/v3.3.2) (`32767`), [KernelSU-Next v3.4.2 release](https://github.com/KernelSU-Next/KernelSU-Next/releases/tag/v3.4.2) (`33355`, UAPI 5), or an official CI build (`33763–33764`, UAPI 7). Official spoofed Next managers are identified by their signing certificate despite randomized package names. The UAPI 5 pair also reached temporary root on the S26 Ultra. The older Samsung KernelSU manager `32687` is not a compatible build. On other devices, select a manager containing `libksud.so`. DFRoot checks the manager installation, version code, and daemon before root starts.
 3. Perform a **full reboot**, select the backend in DFRoot, and tap **Start temporary root**. Enable **Disable modules on launch** when trying a different backend for the first time.
 4. Confirm **Working** in the selected manager. On S26 Ultra, grant DFRoot superuser access to use SusFS. SusFS defaults to on there; its button is disabled once the live status check confirms it is active.
 
 Switching an already loaded backend or kernel module requires a **full reboot**. A soft reboot does not replace it. See the [backend table](docs/GALAXY-BACKENDS.md) and [phone test record](docs/PHONE-TEST-2026-12-14.md).
+
+If both standard and spoofed KernelSU-Next managers are installed, DFRoot passes the selected manager package to the temporary-root driver. After launch, confirm that the selected manager shows **Working**.
+
+Before KernelSU mounts modules, DFRoot checks that stock `file_contexts` are visible and runs `restorecon -R /data/media`. Android skips the scan when its cached hash matches. A scan can take about a minute and appears in the app's progress display. DFRoot does not run it when stock contexts cannot be assured.
 
 ## Recovery and settings
 

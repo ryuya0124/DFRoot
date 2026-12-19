@@ -577,13 +577,16 @@ static int exploit(void) {
         { "/dev/dfmw1", "bootstrap: WARNING - set partitions ro failed",    -1 },
         { "/dev/dfm4",  "bootstrap: disabling ksu modules",                 -1 },
         { "/dev/dfme1", "bootstrap: ERROR - disable modules failed",         1 },
+        { "/dev/dfm7",  "bootstrap: caching stock /data/media labels",       -1 },
+        { "/dev/dfm8",  "bootstrap: /data/media sehash cached",              -1 },
+        { "/dev/dfmw2", "bootstrap: WARNING - media cache skipped or failed", -1 },
         { "/dev/dfm5",  "bootstrap: starting SU daemon",                    -1 },
         { "/dev/dfm6",  "ksud start: SUCCESS",                               0 },
         { "/dev/dfme2", "ksud start: ERROR - ksud nonzero exit",             1 },
     };
     int seen[sizeof(markers)/sizeof(markers[0])] = {0};
 
-    for (int elapsed = 0; elapsed < 120000; elapsed += 10) {
+    for (int elapsed = 0; elapsed < 240000; elapsed += 10) {
         usleep(10000);
         for (size_t j = 0; j < sizeof(markers)/sizeof(markers[0]); j++) {
             if (!seen[j] && access(markers[j].path, F_OK) == 0) {

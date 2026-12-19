@@ -6,6 +6,7 @@
     <string name="status_ready">准备启动</string>
     <string name="status_active">Root 正在运行</string>
     <string name="status_running">正在启动 Root…</string>
+    <string name="media_cache_processing">正在加载模块前更新媒体 SELinux 缓存。首次可能需要约一分钟…</string>
     <string name="status_description_ready">选择后端，并在完整重启后启动。</string>
     <string name="status_unsupported">没有匹配此 arm64 内核 KMI 的 DFRoot 模块。</string>
     <string name="status_description_active">Root 已运行。请在管理器中查看授权。</string>
