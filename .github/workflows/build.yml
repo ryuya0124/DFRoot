@@ -46,6 +46,7 @@ jobs:
       - name: Upload dfroot.ko
         uses: actions/upload-artifact@v7
         with:
+          retention-days: 14
           name: df-lkm-${{ matrix.kmi }}
           path: out/dfroot-${{ matrix.kmi }}.ko
 
@@ -97,6 +98,7 @@ jobs:
       - name: Upload DFRoot APK
         uses: actions/upload-artifact@v7
         with:
+          retention-days: 14
           name: DFRoot
           path: |
             app/build/outputs/apk/release/DFRoot_*.apk
