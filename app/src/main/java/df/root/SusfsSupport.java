@@ -18,8 +18,9 @@ import java.util.concurrent.TimeUnit;
 /** Explicit, boot-local SusFS activation for the S26 Ultra / android16-6.12. */
 final class SusfsSupport {
     private static final String MODULE_HASH = "214599271eae4c6151ab13ddd4ea46b8608b1cb976082596e460e4676e09b728";
-    private static final String LOADER_HASH = "6c7432cd50c1de0e0337d754871082687267c8f02f57bd05f7c445cb8a6a0b3c";
-    private static final String STATUS_HASH = "61615ab342beb593d3132e46a72f0c4b2a4b5cc81843d9ff1e983dcfddda465d";
+    // AGP strips native symbols in release APKs. Verify the bytes Android installs.
+    private static final String LOADER_HASH = "8f3e9a1726613e48dfbbba61610a71a3da3cfbc3a8a5dd74013e748ffe7e104b";
+    private static final String STATUS_HASH = "e630f8a2aad9d028c0575a75e238f3aea44be3e4e0312cdc5176679b4e8b9ae3";
 
     private SusfsSupport() {}
 

@@ -17,6 +17,7 @@
     <string name="backend_generic_version">%1$s · 관리자 제공 데몬</string>
     <string name="backend_generic_requirements">libksud.so가 포함된 관리자</string>
     <string name="backend_generic_help">관리자 자체 데몬을 사용합니다. 드라이버와 기기 커널의 호환성은 별도로 필요합니다.</string>
+    <string name="backend_experimental_help">이 펌웨어에서는 실험적입니다. 커널 계열은 일치하지만 이 기기의 루트 성공은 확인되지 않았습니다. 완전히 재부팅한 뒤 수동으로 시도하세요.</string>
     <string name="backend_missing">설치되지 않음 · 지원 버전: %1$s</string>
     <string name="backend_incompatible">설치됨: %1$s (%2$d) · 지원 버전: %3$s</string>
     <string name="backend_installed">설치됨: %1$s (%2$d)</string>
@@ -30,7 +31,9 @@
     <string name="tools_title">도구</string>
     <string name="susfs_title">SusFS</string>
     <string name="susfs_subtitle">이번 부팅 동안 활성화</string>
+    <string name="susfs_external_subtitle">KernelSU-Next 3.5.0 이상은 별도 SuSFS 2.4.0 모듈을 관리자에서 설치하고 기기를 완전히 재부팅해 적용하세요.</string>
     <string name="susfs_action">SusFS 활성화</string>
+    <string name="susfs_external_action">SuSFS 2.4.0 모듈 받기</string>
     <string name="susfs_active_action">SusFS 활성화됨</string>
     <string name="recovery_title">모듈 복구</string>
     <string name="recovery_subtitle">모듈을 옮기지 않고 표준 disable 파일 추가</string>

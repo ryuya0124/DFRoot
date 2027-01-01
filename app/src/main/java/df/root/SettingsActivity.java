@@ -44,9 +44,13 @@ public class SettingsActivity extends AppCompatActivity {
         bind(prefs, "soft_reboot", false, R.id.softRebootRow, R.id.softRebootSwitch);
         bind(prefs, "disable_modules", false,
                 R.id.disableModulesRow, R.id.disableModulesSwitch);
-        bind(prefs, "susfs_enabled", true, R.id.susfsRow, R.id.susfsSwitch);
-        findViewById(R.id.susfsRow).setVisibility(
-                SusfsSupport.supported() ? View.VISIBLE : View.GONE);
+        if (ExternalSusfs.selected(this)) {
+            findViewById(R.id.susfsRow).setVisibility(View.GONE);
+        } else if (SusfsSupport.supported()) {
+            bind(prefs, "susfs_enabled", true, R.id.susfsRow, R.id.susfsSwitch);
+        } else {
+            findViewById(R.id.susfsRow).setVisibility(View.GONE);
+        }
     }
 
     @Override

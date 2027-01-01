@@ -11,6 +11,7 @@ if (signingPropsFile.exists()) signingPropsFile.reader(Charsets.UTF_8).use(signi
 android {
     namespace = "df.root"
     compileSdk = 37
+    ndkVersion = "29.0.13113456"
 
     buildFeatures {
         buildConfig = true
@@ -20,8 +21,8 @@ android {
         applicationId = "df.root"
         minSdk = 32
         targetSdk = 37
-        versionCode = 417
-        versionName = "4.7-fork.10"
+        versionCode = 421
+        versionName = "4.7-fork.14"
 
         ndk {
             abiFilters += listOf("arm64-v8a")
@@ -68,7 +69,6 @@ android {
     packaging {
         jniLibs {
             useLegacyPackaging = true
-            keepDebugSymbols += listOf("**/librmgususfs_loader.so", "**/librmgususfs_status.so")
         }
     }
 

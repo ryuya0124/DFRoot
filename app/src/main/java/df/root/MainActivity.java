@@ -110,8 +110,13 @@ public class MainActivity extends AppCompatActivity implements IReporter {
             updateStatus();
             worker.execute(this::runExploit);
         });
-        btnSusfs.setVisibility(SusfsSupport.supported() ? View.VISIBLE : View.GONE);
+        btnSusfs.setVisibility(SusfsSupport.supported() || ExternalSusfs.selected(this)
+                ? View.VISIBLE : View.GONE);
         btnSusfs.setOnClickListener(v -> {
+            if (ExternalSusfs.selected(this)) {
+                ExternalSusfs.open(this);
+                return;
+            }
             btnSusfs.setEnabled(false);
             worker.execute(() -> {
                 try { report(SusfsSupport.activate(this) + "\n"); }
@@ -143,12 +148,22 @@ public class MainActivity extends AppCompatActivity implements IReporter {
     }
 
     private void refreshSusfs() {
-        if (!SusfsSupport.supported()) return;
-        btnSusfs.setEnabled(false);
-        worker.execute(() -> {
-            boolean active = SusfsSupport.isActive(this);
-            main.post(() -> setSusfsState(active));
-        });
+        boolean available = SusfsSupport.supported() || ExternalSusfs.selected(this);
+        btnSusfs.setVisibility(available ? View.VISIBLE : View.GONE);
+        if (!available) return;
+        boolean external = ExternalSusfs.selected(this);
+        TextView subtitle = findViewById(R.id.susfsSubtitle);
+        subtitle.setText(external ? R.string.susfs_external_subtitle : R.string.susfs_subtitle);
+        if (external) {
+            btnSusfs.setText(R.string.susfs_external_action);
+            btnSusfs.setEnabled(true);
+        } else {
+            btnSusfs.setEnabled(false);
+            worker.execute(() -> {
+                boolean active = SusfsSupport.isActive(this);
+                main.post(() -> setSusfsState(active));
+            });
+        }
     }
 
     private void setSusfsState(boolean active) {
@@ -204,6 +219,7 @@ public class MainActivity extends AppCompatActivity implements IReporter {
             BackendEntry entry = entries.get(index);
             selectBackend(entry);
             preferences.edit().putString(ExploitRunner.PREF_SU_MANAGER, entry.packageName).apply();
+            refreshSusfs();
         });
 
         String saved = preferences.getString(ExploitRunner.PREF_SU_MANAGER,
@@ -254,6 +270,8 @@ public class MainActivity extends AppCompatActivity implements IReporter {
                     status.versionCode) + "\n" + getString(pinned ? R.string.backend_help
                     : R.string.backend_generic_help);
         backendDetail.setText(details);
+        if (pinned && !BackendCatalog.phoneVerifiedBuild())
+            backendDetail.append("\n" + getString(R.string.backend_experimental_help));
         if (btnRun != null) updateStatus();
     }
 
@@ -276,6 +294,7 @@ public class MainActivity extends AppCompatActivity implements IReporter {
         try {
             int rc = ExploitRunner.run(deContext, this);
             if (rc == 0 && SusfsSupport.supported() &&
+                    !ExternalSusfs.selected(this) &&
                     preferences.getBoolean("susfs_enabled", true)) {
                 try { report(SusfsSupport.activate(this) + "\n"); }
                 catch (Exception e) { report(getString(R.string.result_susfs_error, e.getMessage()) + "\n"); }

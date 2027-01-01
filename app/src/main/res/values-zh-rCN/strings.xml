@@ -17,6 +17,7 @@
     <string name="backend_generic_version">%1$s · 管理器内置守护进程</string>
     <string name="backend_generic_requirements">包含 libksud.so 的管理器</string>
     <string name="backend_generic_help">使用管理器自带的守护进程。驱动与设备内核仍须兼容。</string>
+    <string name="backend_experimental_help">此固件为实验性支持：内核系列匹配，但尚未验证这台设备能否获取 root。请完整重启后手动尝试。</string>
     <string name="backend_missing">未安装 · 支持版本：%1$s</string>
     <string name="backend_incompatible">已安装：%1$s (%2$d) · 支持版本：%3$s</string>
     <string name="backend_installed">已安装：%1$s (%2$d)</string>
@@ -30,7 +31,9 @@
     <string name="tools_title">工具</string>
     <string name="susfs_title">SusFS</string>
     <string name="susfs_subtitle">仅在本次启动中启用</string>
+    <string name="susfs_external_subtitle">KernelSU-Next 3.5.0 及更高版本请在管理器中安装独立的 SuSFS 2.4.0 模块，并完整重启设备以生效。</string>
     <string name="susfs_action">启用 SusFS</string>
+    <string name="susfs_external_action">获取 SuSFS 2.4.0 模块</string>
     <string name="susfs_active_action">SusFS 已启用</string>
     <string name="recovery_title">模块恢复</string>
     <string name="recovery_subtitle">不移动模块，只创建标准 disable 文件</string>

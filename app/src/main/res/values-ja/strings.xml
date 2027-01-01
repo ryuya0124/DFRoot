@@ -17,6 +17,7 @@
     <string name="backend_generic_version">%1$s · マネージャー内蔵デーモン</string>
     <string name="backend_generic_requirements">libksud.soを含むマネージャー</string>
     <string name="backend_generic_help">マネージャー自身のデーモンを使います。ドライバと端末の互換性は別途必要です。</string>
+    <string name="backend_experimental_help">このファームでは試験的です。カーネル系統は一致しますが、実機のroot成功は未確認です。通常再起動後に手動で試してください。</string>
     <string name="backend_missing">未インストール · 対応バージョン: %1$s</string>
     <string name="backend_incompatible">インストール済み: %1$s (%2$d) · 対応バージョン: %3$s</string>
     <string name="backend_installed">インストール済み: %1$s (%2$d)</string>
@@ -30,7 +31,9 @@
     <string name="tools_title">ツール</string>
     <string name="susfs_title">SusFS</string>
     <string name="susfs_subtitle">この起動中だけ有効化</string>
+    <string name="susfs_external_subtitle">KernelSU-Next 3.5.0以降では別配布のSuSFS 2.4.0モジュールをマネージャーで入れ、端末を通常再起動して反映します。</string>
     <string name="susfs_action">SusFSを有効化</string>
+    <string name="susfs_external_action">SuSFS 2.4.0モジュールを入手</string>
     <string name="susfs_active_action">SusFSは有効</string>
     <string name="recovery_title">モジュール復旧</string>
     <string name="recovery_subtitle">移動せず通常のdisableファイルを作成</string>

@@ -7,6 +7,24 @@ import static org.junit.Assert.assertNull;
 import org.junit.Test;
 
 public class BackendCatalogTest {
+    @Test public void sameKmiSamsungModelsCanTryPinnedBackend() {
+        String release = "6.12.69-android16-6-p342046c-abogkiS948QOPS1BZK6-4k";
+        assertTrue(BackendCatalog.samsungPinnedCandidate(
+                "samsung", release, "arm64-v8a", 37, 4096));
+        assertTrue(BackendCatalog.samsungPinnedCandidate(
+                "SAMSUNG", "6.12.76-android16-7-abF976B-4k", "arm64-v8a", 36, 4096));
+        assertFalse(BackendCatalog.samsungPinnedCandidate(
+                "google", release, "arm64-v8a", 37, 4096));
+        assertFalse(BackendCatalog.samsungPinnedCandidate(
+                "samsung", release, "arm64-v8a", 37, 16384));
+        assertFalse(BackendCatalog.samsungPinnedCandidate(
+                "samsung", release, "armeabi-v7a", 37, 4096));
+        assertFalse(BackendCatalog.samsungPinnedCandidate(
+                "samsung", release, "arm64-v8a", 35, 4096));
+        assertFalse(BackendCatalog.samsungPinnedCandidate(
+                "samsung", "6.6.69-android15-6-abS25-4k", "arm64-v8a", 36, 4096));
+    }
+
     @Test public void officialKernelSu332MatchesBundledUapi7() {
         assertTrue(BackendCatalog.compatibleVersion("me.weishu.kernelsu", 32767));
     }
@@ -19,17 +37,22 @@ public class BackendCatalogTest {
         assertFalse(BackendCatalog.compatibleVersion("me.weishu.kernelsu", 32773));
     }
 
-    @Test public void installedNextManagerMatchesPinnedBackend() {
-        assertTrue(BackendCatalog.compatibleVersion("com.rifsxd.ksunext", 33764));
+    @Test public void nextManagerRequires350OrNewer() {
+        assertFalse(BackendCatalog.compatibleVersion("com.rifsxd.ksunext", 33355));
+        assertFalse(BackendCatalog.compatibleVersion("com.rifsxd.ksunext", 33764));
+        assertTrue(BackendCatalog.compatibleVersion("com.rifsxd.ksunext", 33808));
     }
 
-    @Test public void nextManagersSelectMatchingUapi() {
-        assertTrue(BackendCatalog.compatibleSpoofedNextVersion(33355));
-        assertTrue(BackendCatalog.compatibleSpoofedNextVersion(33764));
-        assertTrue(BackendCatalog.compatibleVersion("com.rifsxd.ksunext#uapi5", 33355));
-        assertFalse(BackendCatalog.compatibleVersion("com.rifsxd.ksunext#uapi5", 33764));
-        assertFalse(BackendCatalog.compatibleVersion("com.rifsxd.ksunext", 33355));
-        assertEquals(5, BackendCatalog.requiredUapi("com.rifsxd.ksunext#uapi5"));
+    @Test public void nextManagersUse350Uapi7() {
+        assertFalse(BackendCatalog.compatibleSpoofedNextVersion(33355));
+        assertFalse(BackendCatalog.compatibleSpoofedNextVersion(33764));
+        assertTrue(BackendCatalog.compatibleSpoofedNextVersion(33808));
+        assertTrue(BackendCatalog.compatibleSpoofedNextVersion(33809));
+        assertTrue(BackendCatalog.compatibleVersion("com.rifsxd.ksunext", 33809));
+        assertTrue(BackendCatalog.nextVersionAtLeast350("v3.5.0-spoofed"));
+        assertTrue(BackendCatalog.nextVersionAtLeast350("v3.5.1-spoofed"));
+        assertTrue(BackendCatalog.nextVersionAtLeast350("v3.6.0"));
+        assertFalse(BackendCatalog.nextVersionAtLeast350("v3.4.9-spoofed"));
         assertEquals(7, BackendCatalog.requiredUapi("com.rifsxd.ksunext"));
     }
 
