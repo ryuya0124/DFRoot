@@ -29,7 +29,7 @@ bytes or the driver/manager pair.
 | Manager package | Backend | Driver / UAPI | Daemon SHA-256 |
 | --- | --- | --- | --- |
 | `me.weishu.kernelsu` | KernelSU | 32769 / 7 | `ab76887f0e45cf68ed886897950493fad6a131693820eec55f6c58ebc355fe95` |
-| `com.rifsxd.ksunext` (manager 33808+) | KernelSU-Next 3.5.0+ | 33808 / 7 | `764517878d3c60fc6f0eec2338207a36b11956a8c9da759d8b1355f8032c360b` |
+| `com.rifsxd.ksunext` (manager 33808+) | KernelSU-Next 3.5.0+ | 33808 / 7 | `fda7aeee8b3247140191538c35105dea1a151ed232ffd11ede8f03899eae5a78` |
 | `org.bakasu.bakasu` | BakaSU | 35308 / 6 | `6c8a29e28d1826323580995c49d617579fcf18a99e072b99c9006404645a0698` |
 | `com.kowx712.supermanager` | KowSU | 32797 / 7 | `0983ceea1ae3f7bf69be10919eba8db10e5e72433acbf56275c69df45f25f9a1` |
 | `com.sukisu.nova` | SukiSU Nova | 35189 / 7 | `729cd0bf26df94b45313d851194df7d82086ff8fd3f68b9f9a985500fe12e54f` |
@@ -41,8 +41,9 @@ the backend projects and embedded kernel modules carry their respective
 upstream licenses. This fork includes the patched KernelSU-Next source diffs,
 binaries, and hashes identified here.
 
-These pinned pairs are limited to Samsung S26 Ultra family models with an
-`android16` / Linux 6.12 / 4 KB kernel. Other devices use the installed manager's
+These pinned pairs are offered on Samsung arm64 devices with API 36+, an
+`android16` / Linux 6.12 / 4 KB kernel. Only SM-S948Q / BZK6 has an attended
+root result; other matching models remain unverified. Other KMIs use the installed manager's
 `libksud.so` through the original DFRoot route. The selector shows KernelSU and KernelSU-Next
 even if absent or incompatible, with their installed version and supported
 versions. It disables the launch action until the selected manager is
